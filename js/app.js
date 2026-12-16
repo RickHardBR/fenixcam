@@ -1095,11 +1095,11 @@
     } else {
       joinAsViewer(pass);
     }
-  } else if (location.protocol === 'https:' && !profiles.length) {
-    // Em HTTPS (GitHub Pages) sem perfil HTTPS salvo, evita abrir modal de IP HTTP bloqueado
+  } else if (location.protocol === 'https:' && (!getActiveProfile() || /^(http|ws)$/i.test(getActiveProfile().protocol))) {
+    // Em HTTPS (Vercel / GitHub Pages) com perfil HTTP local, evita tentativa bloqueada por Mixed Content
     loadImagePrefs();
     openTab(adminSession ? 'admin' : 'chat');
-    renderPlayerState('idle');
+    renderPlayerState('error', { code: 'mixed' });
   } else {
     renderProfileSelect();
     startActiveProfile();

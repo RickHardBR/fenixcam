@@ -1,5 +1,15 @@
 # Histórico de Alterações — Remote Cam
 
+## 2026-12-16 — Evitar tentativa HTTP automática em página HTTPS
+
+### Resumo do que foi feito
+- **Inicialização (`js/app.js`):** quando aberto em HTTPS (Vercel / GitHub Pages) sem `?room=` e com perfil local HTTP/WS salvo, evita disparar tentativa automática bloqueada por Mixed Content e exibe imediatamente a opção `🔑 Entrar como Admin (P2P)`.
+
+### Arquivos impactados
+- `js/app.js`, `historico.md`
+
+---
+
 ## 2026-12-16 — Sincronização de marca d'água, relógio e rotação com espectadores
 
 ### Resumo do que foi feito
