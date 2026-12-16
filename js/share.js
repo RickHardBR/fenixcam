@@ -33,6 +33,7 @@
     let currentAllowChat = true;
     let currentSlowSec = 0;
     let lastSelfSent = 0;
+    let myNickName = 'User';
     let authHmacKey = '';
     const seenNonces = new Set();
     const peerLimiter = createRateLimiter(800); // protecao anti-flood por peer
@@ -48,6 +49,7 @@
         appId: APP_ID,
         use: [trystero.roles(isHost ? { selfAsAdmin: true } : {})]
       };
+      if (!isHost) cfg.identity = 'none';
       if (opts.password) cfg.password = opts.password;
       if (isHost && opts.maxUsers) cfg.maxUsers = Number(opts.maxUsers) + 1;
       if (opts.turnUrl) {
@@ -61,12 +63,13 @@
 
     function wireRoom(r, isHost, myNick) {
       room = r;
+      myNickName = sanitizeText(myNick || 'User', 24) || 'User';
       chatAction = r.makeAction('chat');
       reactAction = r.makeAction('react');
       cmdAction = r.makeAction('cmd');
       overlayAction = r.makeAction('overlay');
       roomMeta = r.makeState('meta', { allowChat: true, slowSec: 0 });
-      nickState = r.makeUserState('nick', { name: sanitizeText(myNick || 'User', 24) || 'User' });
+      nickState = r.makeUserState('nick', { name: myNickName });
 
       r.getSelf().then((info) => {
         selfUserId = info.userId;
@@ -132,10 +135,11 @@
         if (!peerLimiter(ctx.userId, Date.now(), Math.max(800, currentSlowSec * 1000))) return;
         const text = sanitizeText(data && data.text, 300);
         if (!text) return;
+        const senderName = sanitizeText(data && data.name, 24) || getNick(ctx.userId);
         const fromHost = (ctx.roles || []).includes('admin');
         events.emit('chat', {
           userId: ctx.userId,
-          name: getNick(ctx.userId),
+          name: senderName,
           text,
           fromHost,
           time: Date.now()
@@ -235,10 +239,10 @@
       const text = sanitizeText(rawText, 300);
       if (!text) return { ok: false, reason: 'empty' };
       lastSelfSent = now;
-      chatAction.send({ text });
+      chatAction.send({ text, name: myNickName });
       events.emit('chat', {
         userId: selfUserId,
-        name: getNick(selfUserId),
+        name: myNickName || getNick(selfUserId),
         text,
         fromHost: role === 'host',
         self: true,
@@ -255,6 +259,7 @@
 
     function setNick(name) {
       const clean = sanitizeText(name, 24) || 'User';
+      myNickName = clean;
       if (nickState) nickState.set({ name: clean }).catch(() => {});
     }
 

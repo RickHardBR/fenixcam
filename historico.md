@@ -1,5 +1,15 @@
 # Histórico de Alterações — Remote Cam
 
+## 2026-12-16 — Identidade única para espectadores e nome no payload do chat
+
+### Resumo do que foi feito
+- **Chat e presença (`js/share.js`):** configurada `identity: 'none'` para espectadores (evitando colisão de `userId` ao testar em múltiplas abas/dispositivos) e incluído o `name` sanitizado diretamente no payload das mensagens de chat, garantindo que o Host e todos os participantes vejam exatamente o nome digitado.
+
+### Arquivos impactados
+- `js/share.js`, `historico.md`
+
+---
+
 ## 2026-12-16 — Solicitar apelido ao entrar na sala e exibir ao lado do Chat
 
 ### Resumo do que foi feito
