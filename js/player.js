@@ -236,7 +236,7 @@
       frameCount += 1;
       lastFrameAt = performance.now();
       clearTimeout(bufferTimer);
-      if (state === 'buffering' || state === 'connecting') setState('playing');
+      if (state === 'buffering' || state === 'connecting' || state === 'frozen') setState('playing');
       events.emit('frame');
       if (hasRVFC) video.requestVideoFrameCallback(onFrame);
     }
@@ -262,9 +262,10 @@
         uptime: playingSince && state !== 'error' ? (Date.now() - playingSince) / 1000 : 0
       });
 
-      // Watchdog: stream travado sem erro
+      // Watchdog: stream travado sem erro (somente no modo LAN; WebRTC pausa/retoma sozinho)
+      const timeoutMs = mode === 'stream' ? 20000 : FREEZE_TIMEOUT_MS;
       const stalled = (state === 'playing' || state === 'buffering') && !video.paused &&
-        performance.now() - lastFrameAt > FREEZE_TIMEOUT_MS;
+        performance.now() - lastFrameAt > timeoutMs;
       if (stalled) {
         log('Frozen stream detected (no new frames)', 'warn');
         events.emit('frozen');

@@ -535,9 +535,13 @@
 
   const savedNick = store.get('nick', '');
   $('nickInput').value = savedNick;
+  $('nickInput').addEventListener('input', () => {
+    $('nickInput').removeAttribute('aria-invalid');
+  });
   $('nickInput').addEventListener('change', () => {
-    store.set('nick', $('nickInput').value.trim());
-    share.setNick($('nickInput').value.trim());
+    const n = $('nickInput').value.trim();
+    store.set('nick', n);
+    if (n) share.setNick(n);
   });
 
   function buildShareLinks(roomId) {
@@ -706,6 +710,15 @@
 
   $('chatForm').addEventListener('submit', (e) => {
     e.preventDefault();
+    const nick = $('nickInput').value.trim();
+    if (!nick) {
+      $('nickInput').setAttribute('aria-invalid', 'true');
+      $('nickInput').focus();
+      toast(t('chat.needNick'), 'warn');
+      return;
+    }
+    store.set('nick', nick);
+    share.setNick(nick);
     const res = share.sendChat($('chatInput').value);
     if (res.ok) $('chatInput').value = '';
     else if (res.reason === 'slow') toast(t('chat.slowWarn', { s: res.wait }), 'warn');

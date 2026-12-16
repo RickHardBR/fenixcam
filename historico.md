@@ -1,5 +1,16 @@
 # Histórico de Alterações — Remote Cam
 
+## 2026-12-16 — Apelido obrigatório no chat e ajuste de watchdog WebRTC
+
+### Resumo do que foi feito
+- **Chat (`js/app.js`, `js/i18n.js`):** agora é obrigatório informar um apelido antes de enviar mensagens no chat (destaca e foca o campo com aviso nos 10 idiomas e atualiza o apelido imediatamente).
+- **Watchdog WebRTC (`js/player.js`):** aumentado o limiar de congelamento no modo espectador (`mode === 'stream'`) para 20s e garantida a saída automática do estado `frozen` assim que novos frames chegam.
+
+### Arquivos impactados
+- `js/app.js`, `js/i18n.js`, `js/player.js`, `historico.md`
+
+---
+
 ## 2026-12-16 — Modal de senha da sala para espectadores
 
 ### Resumo do que foi feito
