@@ -81,9 +81,20 @@
         events.emit('viewers', list);
       };
 
+      const joinedPending = new Set();
       r.onUserJoin(({ userId }) => {
         emitUsers();
-        events.emit('system', { type: 'join', userId, name: getNick(userId) });
+        const nickNow = nickState && nickState.get(userId);
+        if (nickNow && nickNow.name) {
+          events.emit('system', { type: 'join', userId, name: nickNow.name });
+        } else {
+          joinedPending.add(userId);
+          setTimeout(() => {
+            if (joinedPending.delete(userId)) {
+              events.emit('system', { type: 'join', userId, name: getNick(userId) });
+            }
+          }, 900);
+        }
         if (isHost && activeStream) {
           r.addStream(activeStream, { target: userId, metadata: { type: 'camera' } }).catch(() => {});
         }
@@ -95,12 +106,18 @@
       });
 
       r.onUserLeave(({ userId }) => {
+        joinedPending.delete(userId);
         emitUsers();
         events.emit('system', { type: 'leave', userId, name: getNick(userId) });
       });
 
       nickState.onChange((val, { userId, self }) => {
-        if (!self) emitUsers();
+        if (!self) {
+          emitUsers();
+          if (joinedPending.delete(userId) && val && val.name) {
+            events.emit('system', { type: 'join', userId, name: val.name });
+          }
+        }
       });
 
       roomMeta.onChange((meta) => {

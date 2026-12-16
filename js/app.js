@@ -597,12 +597,21 @@
 
   const savedNick = store.get('nick', '');
   $('nickInput').value = savedNick;
+  function updateChatNickPill(name) {
+    const pill = $('chatMyNick');
+    const clean = (name || '').trim();
+    pill.textContent = clean;
+    pill.classList.toggle('hidden', !clean);
+  }
+  updateChatNickPill(savedNick);
+
   $('nickInput').addEventListener('input', () => {
     $('nickInput').removeAttribute('aria-invalid');
   });
   $('nickInput').addEventListener('change', () => {
     const n = $('nickInput').value.trim();
     store.set('nick', n);
+    updateChatNickPill(n);
     if (n) share.setNick(n);
   });
 
@@ -748,7 +757,7 @@
     if (err.code === 'room-full') toast(t('toast.roomFull'), 'error');
     else if (err.code === 'decrypt-failed') {
       toast(t('toast.wrongPass'), 'error');
-      if (isViewer) openRoomPassModal(true);
+      if (isViewer) openRoomPassModal(true, true);
     }
     else if (err.code === 'banned') { toast(t('chat.kicked'), 'error'); share.stop(); }
   });
@@ -1063,26 +1072,56 @@
     renderer.destroy();
   });
 
-  // ---------- Modal de senha da sala (espectador) ----------
-  function openRoomPassModal(showErr) {
+  // ---------- Modal de entrada da sala (espectador: apelido + senha opcional) ----------
+  let roomRequiresPw = params.get('pw') === '1';
+
+  function openRoomPassModal(showErr, requirePw = roomRequiresPw) {
+    roomRequiresPw = !!requirePw;
+    $('roomPassTitle').textContent = t(roomRequiresPw ? 'share.passPromptTitle' : 'share.joinTitle');
+    $('roomJoinDesc').textContent = t(roomRequiresPw ? 'share.passPromptDesc' : 'share.joinDesc');
+    $('roomPassField').classList.toggle('hidden', !roomRequiresPw);
     $('roomPassError').textContent = t('toast.wrongPass');
     $('roomPassError').classList.toggle('hidden', !showErr);
+    $('roomNickInput').value = $('nickInput').value.trim() || store.get('nick', '');
     $('roomPassInput').value = '';
     $('roomPassModal').classList.add('open');
-    $('roomPassInput').focus();
+    ($('roomNickInput').value ? (roomRequiresPw ? $('roomPassInput') : $('roomNickInput')) : $('roomNickInput')).focus();
   }
 
-  function joinAsViewer(password) {
+  function joinAsViewer(password, nick) {
+    const cleanNick = (nick || $('nickInput').value || '').trim();
+    if (cleanNick) {
+      $('nickInput').value = cleanNick;
+      store.set('nick', cleanNick);
+      updateChatNickPill(cleanNick);
+    }
     renderPlayerState('connecting');
-    share.joinViewer({ roomId: roomParam, password: password || undefined, nick: $('nickInput').value.trim() || 'Viewer' })
+    share.joinViewer({ roomId: roomParam, password: password || undefined, nick: cleanNick || 'Viewer' })
       .catch((e) => toast(e.message, 'error'));
   }
 
   $('roomPassBtn').addEventListener('click', () => {
-    const pw = $('roomPassInput').value;
-    if (!pw) return;
+    const nick = $('roomNickInput').value.trim();
+    if (!nick) {
+      $('roomNickInput').setAttribute('aria-invalid', 'true');
+      $('roomNickInput').focus();
+      toast(t('chat.needNick'), 'warn');
+      return;
+    }
+    $('roomNickInput').removeAttribute('aria-invalid');
+    const pw = roomRequiresPw ? $('roomPassInput').value : undefined;
+    if (roomRequiresPw && !pw) {
+      $('roomPassInput').focus();
+      return;
+    }
     closeModals();
-    joinAsViewer(pw);
+    joinAsViewer(pw, nick);
+  });
+  $('roomNickInput').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      if (roomRequiresPw) $('roomPassInput').focus();
+      else $('roomPassBtn').click();
+    }
   });
   $('roomPassInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('roomPassBtn').click(); });
 
@@ -1091,11 +1130,11 @@
     loadImagePrefs();
     openTab('chat');
     const pass = params.get('pass') || undefined;
-    if (params.get('pw') === '1' && !pass) {
-      renderPlayerState('idle');
-      openRoomPassModal(false);
+    if (isObs) {
+      joinAsViewer(pass, 'OBS');
     } else {
-      joinAsViewer(pass);
+      renderPlayerState('idle');
+      openRoomPassModal(false, params.get('pw') === '1' && !pass);
     }
   } else if (location.protocol === 'https:' && (!getActiveProfile() || /^(http|ws)$/i.test(getActiveProfile().protocol))) {
     // Em HTTPS (Vercel / GitHub Pages) com perfil HTTP local, evita tentativa bloqueada por Mixed Content

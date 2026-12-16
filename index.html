@@ -163,7 +163,7 @@
     <!-- Painel lateral -->
     <aside class="card side" id="sidePanel">
       <div class="tabs" role="tablist">
-        <button class="tab" role="tab" id="tab-chat" aria-controls="panel-chat" aria-selected="true">💬 <span data-i18n="tabs.chat"></span><span class="badge hidden" id="chatBadge">0</span></button>
+        <button class="tab" role="tab" id="tab-chat" aria-controls="panel-chat" aria-selected="true">💬 <span data-i18n="tabs.chat"></span> <span class="chat-nick-pill hidden" id="chatMyNick"></span><span class="badge hidden" id="chatBadge">0</span></button>
         <button class="tab host-only" role="tab" id="tab-image" aria-controls="panel-image" aria-selected="false">🎨 <span data-i18n="tabs.image"></span></button>
         <button class="tab host-only" role="tab" id="tab-share" aria-controls="panel-share" aria-selected="false">📡 <span data-i18n="tabs.share"></span></button>
         <button class="tab host-only" role="tab" id="tab-monitor" aria-controls="panel-monitor" aria-selected="false">🤖 <span data-i18n="tabs.monitor"></span></button>
@@ -186,8 +186,8 @@
           <button data-emoji="🚀" aria-label="🚀">🚀</button>
           <button data-emoji="❤️" aria-label="❤️">❤️</button>
         </div>
-        <div class="row" style="padding:0 0.9rem">
-          <input class="form-input" id="nickInput" maxlength="24" data-i18n-placeholder="chat.nickname" data-i18n-aria="chat.nickname">
+        <div class="row" style="padding:0 0.9rem;justify-content:flex-end">
+          <input class="form-input host-only" id="nickInput" maxlength="24" data-i18n-placeholder="chat.nickname" data-i18n-aria="chat.nickname">
           <label class="check" style="flex:0 0 auto"><input type="checkbox" id="chatSound"> <span data-i18n="chat.sound"></span></label>
         </div>
         <form class="chat-form" id="chatForm" autocomplete="off">
@@ -384,14 +384,15 @@
     </div>
   </div>
 
-  <!-- Modal de senha da sala (espectador) -->
+  <!-- Modal de entrada da sala (espectador: apelido + senha opcional) -->
   <div class="modal" id="roomPassModal" role="dialog" aria-modal="true" aria-labelledby="roomPassTitle">
     <div class="modal-content">
       <div>
-        <h2 class="modal-title" id="roomPassTitle" data-i18n="share.passPromptTitle"></h2>
-        <p class="muted" data-i18n="share.passPromptDesc"></p>
+        <h2 class="modal-title" id="roomPassTitle" data-i18n="share.joinTitle"></h2>
+        <p class="muted" id="roomJoinDesc" data-i18n="share.joinDesc"></p>
       </div>
-      <div class="field"><label for="roomPassInput" data-i18n="share.password"></label><input class="form-input" id="roomPassInput" type="password" autocomplete="off"></div>
+      <div class="field"><label for="roomNickInput" data-i18n="chat.nicknameLabel"></label><input class="form-input" id="roomNickInput" maxlength="24" data-i18n-placeholder="chat.nickname" autocomplete="nickname"></div>
+      <div class="field hidden" id="roomPassField"><label for="roomPassInput" data-i18n="share.password"></label><input class="form-input" id="roomPassInput" type="password" autocomplete="off"></div>
       <div class="warn-box hidden" id="roomPassError" role="alert"></div>
       <div class="button-group">
         <button class="btn btn-primary" id="roomPassBtn" data-i18n="share.passPromptBtn"></button>

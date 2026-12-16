@@ -1,5 +1,16 @@
 # Histórico de Alterações — Remote Cam
 
+## 2026-12-16 — Solicitar apelido ao entrar na sala e exibir ao lado do Chat
+
+### Resumo do que foi feito
+- **Entrada do espectador (`index.html`, `js/app.js`, `js/i18n.js`):** o modal de entrada agora sempre solicita o nome/apelido do espectador (além da senha quando protegida), oculta o campo de apelido redundante no rodapé do chat para espectadores e exibe a pílula com o nome do usuário ao lado da aba **Chat**.
+- **Anúncio de entrada (`js/share.js`):** aguarda brevemente a sincronização do `nickState` antes de exibir `"{nome} entrou na sala"`, garantindo que o apelido digitado apareça corretamente no aviso.
+
+### Arquivos impactados
+- `index.html`, `css/style.css`, `js/i18n.js`, `js/share.js`, `js/app.js`, `historico.md`
+
+---
+
 ## 2026-12-16 — Envio de marca d'água e overlays via DataChannel direto (overlayAction)
 
 ### Resumo do que foi feito
