@@ -203,14 +203,23 @@
 
     async function startHost(opts) {
       await stop();
-      const src = opts.processed ? renderer.getSourceElement() : video;
-      if (!src || !src.captureStream) {
-        throw new Error('NO_CAPTURE_STREAM');
+      const baseMedia = renderer.getSourceElement ? renderer.getSourceElement() : video;
+      const isMjpeg = !!(baseMedia && baseMedia.tagName === 'IMG');
+      const wantProcessed = !!opts.processed || isMjpeg;
+      if (wantProcessed) {
+        if (renderer.ensureCanvasReady) {
+          const ok = renderer.ensureCanvasReady();
+          if (isMjpeg && !ok) throw new Error('MJPEG_NO_CORS');
+        } else if (renderer.setForceCanvas) {
+          renderer.setForceCanvas(true);
+        }
       }
-      hostUsesProcessed = !!opts.processed;
-      if (opts.processed && renderer.ensureCanvasReady) renderer.ensureCanvasReady();
-      else if (opts.processed) renderer.setForceCanvas(true);
-      const stream = (opts.processed ? renderer.getSourceElement() : video).captureStream(25);
+      const src = wantProcessed ? renderer.getSourceElement() : video;
+      if (!src || !src.captureStream) {
+        throw new Error(isMjpeg ? 'MJPEG_NO_CORS' : 'NO_CAPTURE_STREAM');
+      }
+      hostUsesProcessed = wantProcessed;
+      const stream = src.captureStream(25);
       activeStream = stream;
 
       const trystero = await loadTrystero();

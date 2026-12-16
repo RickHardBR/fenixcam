@@ -1,5 +1,19 @@
 # Histórico de Alterações — Remote Cam
 
+## 2026-12-16 — Suporte a câmeras MJPEG (Creality/Klipper/OctoPrint), presets e tutorial completo
+
+### Resumo do que foi feito
+- **Presets e seletor de formato (`index.html`, `js/app.js`, `js/utils.js`, `js/i18n.js`):** adicionados presets rápidos de impressoras (Anycubic Kobra, Creality K1/K1C/K1 Max/V3, Klipper/Mainsail/Fluidd, OctoPrint e ESP32-CAM), seletor explícito de formato (`auto`, `flv`, `mpegts`, `mjpeg`) com `detectStreamFormat()` e traduções nos 10 idiomas.
+- **Reprodução nativa MJPEG + tratamento CORS (`js/player.js`, `css/style.css`):** suporte completo a streams MJPEG via `<img>` com tentativa inicial CORS e fallback automático para `no-cors` quando o servidor da câmera não envia cabeçalhos CORS.
+- **WebGL, Captura, Monitor e P2P compatíveis com MJPEG (`js/render.js`, `js/capture.js`, `js/monitor.js`, `js/share.js`):** renderização WebGL (e fallback CSS seguro caso a câmera MJPEG não forneça CORS), captura PNG, gravação WebM, timelapse, detecção de parada e live P2P via canvas (`captureStream`) com aviso amigável (`toast.mjpegNoCors`) quando o navegador bloqueia captura sem CORS.
+- **Documentação e build portátil (`README.md`, `FenixCam.html`, `tests/core.test.mjs`):** `README.md` reescrito como tutorial completo passo a passo (compatibilidade, arquivo único `FenixCam.html`, Modo Host, melhoria de imagem, live P2P, Admin remoto, OBS, `go2rtc` + Cloudflare Tunnel, solução de problemas e Roadmap com compartilhamento de tela via `getDisplayMedia`); novos testes para formatos e recompilação do `FenixCam.html`.
+- **Status dos testes/build:** `node scripts/build-standalone.mjs` gerou `FenixCam.html` (273.4 KB) sem erros; verificação `vm.Script` aprovada em todos os `js/*.js` e nos 10 scripts inline do `FenixCam.html`; `node --test tests/core.test.mjs` concluído com **13/13 testes aprovados** (`0` falhas).
+
+### Arquivos impactados
+- `index.html`, `css/style.css`, `js/utils.js`, `js/i18n.js`, `js/player.js`, `js/render.js`, `js/capture.js`, `js/monitor.js`, `js/share.js`, `js/app.js`, `tests/core.test.mjs`, `README.md`, `FenixCam.html`, `historico.md`
+
+---
+
 ## 2026-12-16 — Versão portátil em arquivo único (`FenixCam.html`) e botão de download
 
 ### Resumo do que foi feito

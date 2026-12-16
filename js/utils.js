@@ -42,6 +42,16 @@
     return pageProtocol === 'https:' && /^(http|ws):\/\//i.test(String(streamUrl || ''));
   }
 
+  /** Detecta o formato do stream pela URL ou opcao explicita ('auto'|'flv'|'mpegts'|'mjpeg'). */
+  function detectStreamFormat(url, explicitFormat) {
+    const fmt = String(explicitFormat || 'auto').toLowerCase();
+    if (fmt === 'mjpeg' || fmt === 'mpegts' || fmt === 'flv') return fmt;
+    const u = String(url || '');
+    if (/action=stream|mjpeg|mjpg|\/stream(\?|$)|:81\/|webcam\d*\/?\?|crowsnest/i.test(u)) return 'mjpeg';
+    if (/\.ts(\?|$)|\/ts(\?|$)|mpegts/i.test(u)) return 'mpegts';
+    return 'flv';
+  }
+
   function clamp(v, min, max) { return Math.min(max, Math.max(min, v)); }
 
   function formatDuration(totalSeconds) {
@@ -187,7 +197,7 @@
   }
 
   RC.utils = {
-    buildUrl, isValidHost, isValidPortPath, isMixedContent, clamp, formatDuration, randomId,
+    buildUrl, isValidHost, isValidPortPath, isMixedContent, detectStreamFormat, clamp, formatDuration, randomId,
     colorFromString, sanitizeText, store, createRateLimiter, createEmitter, downloadBlob,
     timestampForFile, toast, beep, copyText
   };

@@ -30,33 +30,41 @@
 
     function drawFrameToCanvas(targetCanvas, withTimestamp) {
       const src = renderer.getSourceElement();
-      const w = src.videoWidth || src.width;
-      const h = src.videoHeight || src.height;
+      const w = src.videoWidth || src.naturalWidth || src.width;
+      const h = src.videoHeight || src.naturalHeight || src.height;
       if (!w || !h) return false;
       targetCanvas.width = w;
       targetCanvas.height = h;
       const ctx = targetCanvas.getContext('2d');
-      ctx.drawImage(src, 0, 0, w, h);
-      if (withTimestamp) {
-        const text = new Date().toLocaleString();
-        ctx.font = `600 ${Math.max(14, Math.round(h / 36))}px Inter, sans-serif`;
-        const pad = 10;
-        const m = ctx.measureText(text);
-        ctx.fillStyle = 'rgba(0,0,0,0.55)';
-        ctx.fillRect(w - m.width - pad * 3, h - 36 - pad, m.width + pad * 2, 30);
-        ctx.fillStyle = '#fff';
-        ctx.fillText(text, w - m.width - pad * 2, h - 15 - pad);
+      try {
+        ctx.drawImage(src, 0, 0, w, h);
+        if (withTimestamp) {
+          const text = new Date().toLocaleString();
+          ctx.font = `600 ${Math.max(14, Math.round(h / 36))}px Inter, sans-serif`;
+          const pad = 10;
+          const m = ctx.measureText(text);
+          ctx.fillStyle = 'rgba(0,0,0,0.55)';
+          ctx.fillRect(w - m.width - pad * 3, h - 36 - pad, m.width + pad * 2, 30);
+          ctx.fillStyle = '#fff';
+          ctx.fillText(text, w - m.width - pad * 2, h - 15 - pad);
+        }
+        return true;
+      } catch (e) {
+        return false;
       }
-      return true;
     }
 
     function snapshot() {
       const c = document.createElement('canvas');
       if (!drawFrameToCanvas(c, true)) return false;
-      c.toBlob((blob) => {
-        if (blob) downloadBlob(blob, `fenixcam-${timestampForFile()}.png`);
-      }, 'image/png');
-      return true;
+      try {
+        c.toBlob((blob) => {
+          if (blob) downloadBlob(blob, `fenixcam-${timestampForFile()}.png`);
+        }, 'image/png');
+        return true;
+      } catch (e) {
+        return 'tainted';
+      }
     }
 
     function toggleRecord() {
@@ -64,8 +72,12 @@
         recorder.stop();
         return false;
       }
-      const src = renderer.getSourceElement();
-      if (!src.captureStream) return null;
+      let src = renderer.getSourceElement();
+      if (src && src.tagName === 'IMG') {
+        if (renderer.ensureCanvasReady && !renderer.ensureCanvasReady()) return 'tainted';
+        src = renderer.getSourceElement();
+      }
+      if (!src || !src.captureStream) return null;
       const stream = src.captureStream(30);
       recStream = stream;
       const mime = pickMimeType();
@@ -102,8 +114,8 @@
         return;
       }
       const src = renderer.getSourceElement();
-      const w = src.videoWidth || src.width;
-      const h = src.videoHeight || src.height;
+      const w = src.videoWidth || src.naturalWidth || src.width;
+      const h = src.videoHeight || src.naturalHeight || src.height;
       if (!w || !h) return;
       if (!tlCanvas) {
         tlCanvas = document.createElement('canvas');
@@ -111,13 +123,15 @@
       }
       tlCanvas.width = w;
       tlCanvas.height = h;
-      tlCtx.drawImage(src, 0, 0, w, h);
-      tlCanvas.toBlob((b) => {
-        if (b) {
-          tlFrames.push(b);
-          events.emit('timelapse', { active: true, count: tlFrames.length });
-        }
-      }, 'image/jpeg', 0.88);
+      try {
+        tlCtx.drawImage(src, 0, 0, w, h);
+        tlCanvas.toBlob((b) => {
+          if (b) {
+            tlFrames.push(b);
+            events.emit('timelapse', { active: true, count: tlFrames.length });
+          }
+        }, 'image/jpeg', 0.88);
+      } catch (e) { /* MJPEG sem CORS */ }
     }
 
     async function exportTimelapse(fps) {

@@ -182,11 +182,15 @@
       'config.profile': 'Perfil da impressora',
       'config.title': 'Configuração da Câmera',
       'config.subtitle': 'Configure o endereço da impressora na rede local',
+      'config.preset': 'Modelo / Preset',
+      'config.presetCustom': 'Personalizado',
       'config.name': 'Nome da impressora',
       'config.protocol': 'Protocolo',
       'config.host': 'IP ou Domínio',
       'config.path': 'Porta / Caminho',
-      'config.pathHint': 'Anycubic Kobra geralmente usa 18088/flv',
+      'config.format': 'Formato',
+      'config.formatAuto': 'Automático',
+      'config.pathHint': 'Anycubic: 18088/flv • Creality/Klipper: 8080/?action=stream',
       'config.test': 'Testar conexão',
       'config.save': 'Salvar e Conectar',
       'config.new': '+ Novo perfil',
@@ -224,7 +228,8 @@
       'toast.tlLimit': 'Limite de segurança do timelapse atingido ({n} frames). Clique em ⏱ para exportar.',
       'toast.adminOffline': 'Transmissão do Admin não encontrada. Inicie a live no PC Host primeiro.',
       'toast.copyFail': 'Não foi possível copiar automaticamente.',
-      'toast.safariHost': 'Seu navegador não suporta video.captureStream() para transmitir. Use Chrome, Edge ou Firefox como Host.'
+      'toast.safariHost': 'Seu navegador não suporta video.captureStream() para transmitir. Use Chrome, Edge ou Firefox como Host.',
+      'toast.mjpegNoCors': 'Câmera MJPEG sem cabeçalho CORS: exibição local funciona, mas o navegador bloqueia captura para P2P/filtros WebGL.'
     },
 
     en: {
@@ -392,11 +397,15 @@
       'config.profile': 'Printer profile',
       'config.title': 'Camera Configuration',
       'config.subtitle': 'Configure your local network printer address',
+      'config.preset': 'Preset / Model',
+      'config.presetCustom': 'Custom',
       'config.name': 'Printer name',
       'config.protocol': 'Protocol',
       'config.host': 'IP or Domain',
       'config.path': 'Port / Path',
-      'config.pathHint': 'Anycubic Kobra typically uses 18088/flv',
+      'config.format': 'Format',
+      'config.formatAuto': 'Auto-detect',
+      'config.pathHint': 'Anycubic: 18088/flv • Creality/Klipper: 8080/?action=stream',
       'config.test': 'Test connection',
       'config.save': 'Save & Connect',
       'config.new': '+ New profile',
@@ -434,7 +443,8 @@
       'toast.tlLimit': 'Timelapse memory limit reached ({n} frames). Click ⏱ to export.',
       'toast.adminOffline': 'Admin broadcast not found. Start Go Live on the Host PC first.',
       'toast.copyFail': 'Could not copy automatically.',
-      'toast.safariHost': 'Your browser lacks video.captureStream() to broadcast. Use Chrome, Edge or Firefox as Host.'
+      'toast.safariHost': 'Your browser lacks video.captureStream() to broadcast. Use Chrome, Edge or Firefox as Host.',
+      'toast.mjpegNoCors': 'MJPEG camera lacks CORS headers: local viewing works, but browser blocks capture for P2P/WebGL filters.'
     },
 
     es: {
@@ -494,8 +504,8 @@
       'monitor.active': 'Activo', 'monitor.idleAlert': '¡Sin movimiento por {m} min!', 'monitor.frozenAlert': '¡El video parece congelado!',
       'footer.original': 'Repositorio original', 'footer.by': 'Fenix Cam • Basado en Anycubic-remote-cam-lan',
       'config.profile': 'Perfil', 'config.title': 'Configuración de Cámara', 'config.subtitle': 'Dirección local de la impresora',
-      'config.name': 'Nombre', 'config.protocol': 'Protocolo', 'config.host': 'IP o Dominio',
-      'config.path': 'Puerto / Ruta', 'config.pathHint': 'Anycubic usa 18088/flv', 'config.test': 'Probar',
+      'config.preset': 'Modelo / Preset', 'config.presetCustom': 'Personalizado', 'config.name': 'Nombre', 'config.protocol': 'Protocolo', 'config.host': 'IP o Dominio',
+      'config.path': 'Puerto / Ruta', 'config.format': 'Formato', 'config.formatAuto': 'Automático', 'config.pathHint': 'Anycubic: 18088/flv • Creality/Klipper: 8080/?action=stream', 'config.test': 'Probar',
       'config.save': 'Guardar y Conectar', 'config.new': '+ Nuevo', 'config.default': 'Por defecto',
       'config.delete': 'Eliminar', 'config.cancel': 'Cancelar',
       'shortcuts.title': 'Atajos de Teclado', 'shortcuts.play': 'Reproducir / Pausar',
@@ -509,7 +519,8 @@
       'toast.testOk': '¡Servidor accesible!', 'toast.testFail': 'No se pudo conectar.',
       'toast.invalidHost': 'IP o dominio inválido.', 'toast.invalidPort': 'Puerto o ruta inválida.',
       'toast.wrongPass': 'Contraseña incorrecta o sala no disponible.', 'toast.roomFull': 'Sala llena.', 'toast.needPass': 'Ingresa la contraseña de la sala.', 'toast.roomTimeout': 'No se pudo conectar: verifica la contraseña o si el directo está activo.', 'toast.tlEmpty': 'No se capturaron cuadros.', 'toast.tlLimit': 'Límite del timelapse alcanzado ({n} cuadros).', 'toast.adminOffline': 'Transmisión del Admin no encontrada.', 'toast.copyFail': 'No se pudo copiar.',
-      'toast.safariHost': 'Este navegador no soporta captureStream(). Usa Chrome, Edge o Firefox.'
+      'toast.safariHost': 'Este navegador no soporta captureStream(). Usa Chrome, Edge o Firefox.',
+      'toast.mjpegNoCors': 'Cámara MJPEG sin CORS: funciona en pantalla local, pero el navegador bloquea captura para P2P/WebGL.'
     },
 
     fr: {
@@ -569,8 +580,8 @@
       'monitor.active': 'Actif', 'monitor.idleAlert': 'Aucun mouvement depuis {m} min !', 'monitor.frozenAlert': 'Flux vidéo figé !',
       'footer.original': 'Dépôt original', 'footer.by': 'Fenix Cam • Basé sur Anycubic-remote-cam-lan',
       'config.profile': 'Profil', 'config.title': 'Configuration Caméra', 'config.subtitle': 'Adresse locale de l\'imprimante',
-      'config.name': 'Nom', 'config.protocol': 'Protocole', 'config.host': 'IP ou Domaine',
-      'config.path': 'Port / Chemin', 'config.pathHint': 'Anycubic utilise 18088/flv', 'config.test': 'Tester',
+      'config.preset': 'Modèle / Préréglage', 'config.presetCustom': 'Personnalisé', 'config.name': 'Nom', 'config.protocol': 'Protocole', 'config.host': 'IP ou Domaine',
+      'config.path': 'Port / Chemin', 'config.format': 'Format', 'config.formatAuto': 'Automatique', 'config.pathHint': 'Anycubic : 18088/flv • Creality/Klipper : 8080/?action=stream', 'config.test': 'Tester',
       'config.save': 'Enregistrer', 'config.new': '+ Nouveau', 'config.default': 'Par défaut',
       'config.delete': 'Supprimer', 'config.cancel': 'Annuler',
       'shortcuts.title': 'Raccourcis Clavier', 'shortcuts.play': 'Lire / Pause',
@@ -584,7 +595,8 @@
       'toast.testOk': 'Serveur accessible !', 'toast.testFail': 'Adresse inaccessible.',
       'toast.invalidHost': 'IP ou domaine invalide.', 'toast.invalidPort': 'Port/chemin invalide.',
       'toast.wrongPass': 'Mot de passe incorrect.', 'toast.roomFull': 'Salon plein.', 'toast.needPass': 'Entrez le mot de passe du salon.', 'toast.roomTimeout': 'Connexion impossible : vérifiez le mot de passe ou le direct.', 'toast.tlEmpty': 'Aucune image capturée.', 'toast.tlLimit': 'Limite du timelapse atteinte ({n} images).', 'toast.adminOffline': 'Diffusion Admin introuvable.', 'toast.copyFail': 'Copie impossible.',
-      'toast.safariHost': 'captureStream() non supporté sur ce navigateur.'
+      'toast.safariHost': 'captureStream() non supporté sur ce navigateur.',
+      'toast.mjpegNoCors': 'Caméra MJPEG sans en-tête CORS : affichage local OK, mais capture P2P/WebGL bloquée par le navigateur.'
     },
 
     de: {
@@ -644,8 +656,8 @@
       'monitor.active': 'Aktiv', 'monitor.idleAlert': 'Seit {m} Min. keine Bewegung!', 'monitor.frozenAlert': 'Kamerabild eingefroren!',
       'footer.original': 'Original-Repo', 'footer.by': 'Fenix Cam • Basiert auf Anycubic-remote-cam-lan',
       'config.profile': 'Profil', 'config.title': 'Kamerakonfiguration', 'config.subtitle': 'Lokale Druckeradresse',
-      'config.name': 'Name', 'config.protocol': 'Protokoll', 'config.host': 'IP oder Domain',
-      'config.path': 'Port / Pfad', 'config.pathHint': 'Anycubic nutzt 18088/flv', 'config.test': 'Testen',
+      'config.preset': 'Modell / Vorlage', 'config.presetCustom': 'Benutzerdefiniert', 'config.name': 'Name', 'config.protocol': 'Protokoll', 'config.host': 'IP oder Domain',
+      'config.path': 'Port / Pfad', 'config.format': 'Format', 'config.formatAuto': 'Automatisch', 'config.pathHint': 'Anycubic: 18088/flv • Creality/Klipper: 8080/?action=stream', 'config.test': 'Testen',
       'config.save': 'Speichern', 'config.new': '+ Neu', 'config.default': 'Standard',
       'config.delete': 'Löschen', 'config.cancel': 'Abbrechen',
       'shortcuts.title': 'Tastenkürzel', 'shortcuts.play': 'Start / Pause',
@@ -659,7 +671,8 @@
       'toast.testOk': 'Server erreichbar!', 'toast.testFail': 'Nicht erreichbar.',
       'toast.invalidHost': 'Ungültige IP/Domain.', 'toast.invalidPort': 'Ungültiger Port/Pfad.',
       'toast.wrongPass': 'Falsches Passwort.', 'toast.roomFull': 'Raum ist voll.', 'toast.needPass': 'Bitte Raumpasswort eingeben.', 'toast.roomTimeout': 'Verbindung fehlgeschlagen: Passwort oder Stream prüfen.', 'toast.tlEmpty': 'Keine Bilder aufgenommen.', 'toast.tlLimit': 'Zeitraffer-Limit erreicht ({n} Bilder).', 'toast.adminOffline': 'Admin-Stream nicht gefunden.', 'toast.copyFail': 'Kopieren fehlgeschlagen.',
-      'toast.safariHost': 'Browser unterstützt kein captureStream().'
+      'toast.safariHost': 'Browser unterstützt kein captureStream().',
+      'toast.mjpegNoCors': 'MJPEG-Kamera ohne CORS: lokale Anzeige OK, aber Browser blockiert P2P/WebGL-Aufnahme.'
     },
 
     it: {
@@ -719,8 +732,8 @@
       'monitor.active': 'Attivo', 'monitor.idleAlert': 'Nessun movimento da {m} min!', 'monitor.frozenAlert': 'Video bloccato!',
       'footer.original': 'Repo originale', 'footer.by': 'Fenix Cam • Basato su Anycubic-remote-cam-lan',
       'config.profile': 'Profilo', 'config.title': 'Configurazione', 'config.subtitle': 'Indirizzo locale stampante',
-      'config.name': 'Nome', 'config.protocol': 'Protocollo', 'config.host': 'IP o Dominio',
-      'config.path': 'Porta / Percorso', 'config.pathHint': 'Anycubic usa 18088/flv', 'config.test': 'Testa',
+      'config.preset': 'Modello / Preset', 'config.presetCustom': 'Personalizzato', 'config.name': 'Nome', 'config.protocol': 'Protocollo', 'config.host': 'IP o Dominio',
+      'config.path': 'Porta / Percorso', 'config.format': 'Formato', 'config.formatAuto': 'Automatico', 'config.pathHint': 'Anycubic: 18088/flv • Creality/Klipper: 8080/?action=stream', 'config.test': 'Testa',
       'config.save': 'Salva', 'config.new': '+ Nuovo', 'config.default': 'Predefinito',
       'config.delete': 'Elimina', 'config.cancel': 'Annulla',
       'shortcuts.title': 'Scorciatoie', 'shortcuts.play': 'Play / Pausa',
@@ -734,7 +747,8 @@
       'toast.testOk': 'Server raggiungibile!', 'toast.testFail': 'Indirizzo non raggiungibile.',
       'toast.invalidHost': 'IP o dominio non valido.', 'toast.invalidPort': 'Porta/percorso non valido.',
       'toast.wrongPass': 'Password errata.', 'toast.roomFull': 'Stanza piena.', 'toast.needPass': 'Inserisci la password della stanza.', 'toast.roomTimeout': 'Impossibile connettersi: verifica password o diretta.', 'toast.tlEmpty': 'Nessun frame catturato.', 'toast.tlLimit': 'Limite timelapse raggiunto ({n} frame).', 'toast.adminOffline': 'Diretta Admin non trovata.', 'toast.copyFail': 'Copia non riuscita.',
-      'toast.safariHost': 'Browser senza captureStream().'
+      'toast.safariHost': 'Browser senza captureStream().',
+      'toast.mjpegNoCors': 'Camera MJPEG senza CORS: visione locale OK, ma cattura P2P/WebGL bloccata dal browser.'
     },
 
     ru: {
@@ -794,8 +808,8 @@
       'monitor.active': 'Активно', 'monitor.idleAlert': 'Нет движения {m} мин!', 'monitor.frozenAlert': 'Видео зависло!',
       'footer.original': 'Оригинал', 'footer.by': 'Fenix Cam • На базе Anycubic-remote-cam-lan',
       'config.profile': 'Профиль', 'config.title': 'Настройка камеры', 'config.subtitle': 'Локальный адрес принтера',
-      'config.name': 'Имя', 'config.protocol': 'Протокол', 'config.host': 'IP или домен',
-      'config.path': 'Порт / Путь', 'config.pathHint': 'Anycubic: 18088/flv', 'config.test': 'Тест',
+      'config.preset': 'Модель / Пресет', 'config.presetCustom': 'Свой вариант', 'config.name': 'Имя', 'config.protocol': 'Протокол', 'config.host': 'IP или домен',
+      'config.path': 'Порт / Путь', 'config.format': 'Формат', 'config.formatAuto': 'Авто', 'config.pathHint': 'Anycubic: 18088/flv • Creality/Klipper: 8080/?action=stream', 'config.test': 'Тест',
       'config.save': 'Сохранить', 'config.new': '+ Новый', 'config.default': 'Сброс',
       'config.delete': 'Удалить', 'config.cancel': 'Отмена',
       'shortcuts.title': 'Горячие клавиши', 'shortcuts.play': 'Пуск / Пауза',
@@ -809,7 +823,8 @@
       'toast.testOk': 'Сервер отвечает!', 'toast.testFail': 'Нет ответа.',
       'toast.invalidHost': 'Неверный IP/домен.', 'toast.invalidPort': 'Неверный порт/путь.',
       'toast.wrongPass': 'Неверный пароль.', 'toast.roomFull': 'Комната заполнена.', 'toast.needPass': 'Введите пароль комнаты.', 'toast.roomTimeout': 'Не удалось подключиться: проверьте пароль или эфир.', 'toast.tlEmpty': 'Нет кадров для таймлапса.', 'toast.tlLimit': 'Достигнут лимит кадров ({n}).', 'toast.adminOffline': 'Эфир админа не найден.', 'toast.copyFail': 'Не удалось скопировать.',
-      'toast.safariHost': 'Браузер не поддерживает captureStream().'
+      'toast.safariHost': 'Браузер не поддерживает captureStream().',
+      'toast.mjpegNoCors': 'MJPEG без CORS: просмотр работает, но браузер блокирует захват для P2P и WebGL.'
     },
 
     ja: {
@@ -869,8 +884,8 @@
       'monitor.active': '稼働中', 'monitor.idleAlert': '{m}分間動きがありません！', 'monitor.frozenAlert': '映像が停止しています！',
       'footer.original': '元リポジトリ', 'footer.by': 'Fenix Cam • Anycubic-remote-cam-lan ベース',
       'config.profile': 'プロファイル', 'config.title': 'カメラ設定', 'config.subtitle': 'ローカルアドレス設定',
-      'config.name': '名前', 'config.protocol': 'プロトコル', 'config.host': 'IP / ドメイン',
-      'config.path': 'ポート / パス', 'config.pathHint': 'Anycubicは 18088/flv', 'config.test': 'テスト',
+      'config.preset': '機種プリセット', 'config.presetCustom': 'カスタム', 'config.name': '名前', 'config.protocol': 'プロトコル', 'config.host': 'IP / ドメイン',
+      'config.path': 'ポート / パス', 'config.format': '形式', 'config.formatAuto': '自動', 'config.pathHint': 'Anycubic: 18088/flv • Creality/Klipper: 8080/?action=stream', 'config.test': 'テスト',
       'config.save': '保存して接続', 'config.new': '+ 新規', 'config.default': '初期値',
       'config.delete': '削除', 'config.cancel': 'キャンセル',
       'shortcuts.title': 'キーボードショートカット', 'shortcuts.play': '再生 / 一時停止',
@@ -884,7 +899,8 @@
       'toast.testOk': '接続可能です！', 'toast.testFail': '接続できませんでした。',
       'toast.invalidHost': '有効なIP/ドメインを入力してください。', 'toast.invalidPort': 'ポート/パスが無効です。',
       'toast.wrongPass': 'パスワードが違います。', 'toast.roomFull': '満員です。', 'toast.needPass': 'パスワードを入力してください。', 'toast.roomTimeout': '接続できません：パスワードまたは配信を確認してください。', 'toast.tlEmpty': 'フレームがありません。', 'toast.tlLimit': 'タイムラプス上限 ({n}枚) に達しました。', 'toast.adminOffline': '管理者の配信が見つかりません。', 'toast.copyFail': 'コピーできませんでした。',
-      'toast.safariHost': 'このブラウザはcaptureStream()非対応です。'
+      'toast.safariHost': 'このブラウザはcaptureStream()非対応です。',
+      'toast.mjpegNoCors': 'MJPEGにCORSヘッダーがありません：ローカル視聴は可能ですがP2P配信・WebGLは制限されます。'
     },
 
     'zh-CN': {
@@ -944,8 +960,8 @@
       'monitor.active': '正常', 'monitor.idleAlert': '已静止 {m} 分钟，请检查打印机！', 'monitor.frozenAlert': '视频画面似乎卡住了！',
       'footer.original': '原项目', 'footer.by': 'Fenix Cam • 基于 Anycubic-remote-cam-lan',
       'config.profile': '配置文件', 'config.title': '摄像头配置', 'config.subtitle': '局域网打印机地址',
-      'config.name': '名称', 'config.protocol': '协议', 'config.host': 'IP 或域名',
-      'config.path': '端口 / 路径', 'config.pathHint': 'Anycubic 默认为 18088/flv', 'config.test': '测试连接',
+      'config.preset': '机型预设', 'config.presetCustom': '自定义', 'config.name': '名称', 'config.protocol': '协议', 'config.host': 'IP 或域名',
+      'config.path': '端口 / 路径', 'config.format': '格式', 'config.formatAuto': '自动检测', 'config.pathHint': 'Anycubic: 18088/flv • Creality/Klipper: 8080/?action=stream', 'config.test': '测试连接',
       'config.save': '保存并连接', 'config.new': '+ 新建', 'config.default': '默认',
       'config.delete': '删除', 'config.cancel': '取消',
       'shortcuts.title': '键盘快捷键', 'shortcuts.play': '播放 / 暂停',
@@ -959,7 +975,8 @@
       'toast.testOk': '服务器有响应！', 'toast.testFail': '无法连接该地址。',
       'toast.invalidHost': '请输入有效的 IP 或域名。', 'toast.invalidPort': '端口或路径无效。',
       'toast.wrongPass': '密码错误或房间不可用。', 'toast.roomFull': '房间人数已满。', 'toast.needPass': '请输入房间密码。', 'toast.roomTimeout': '无法连接：请检查密码或直播是否开启。', 'toast.tlEmpty': '未捕获到延时摄影画面。', 'toast.tlLimit': '已达到延时摄影帧数上限 ({n})。', 'toast.adminOffline': '未找到管理员直播，请先在主机开启。', 'toast.copyFail': '无法自动复制。',
-      'toast.safariHost': '此浏览器不支持 captureStream() 推流。'
+      'toast.safariHost': '此浏览器不支持 captureStream() 推流。',
+      'toast.mjpegNoCors': 'MJPEG 摄像头缺少 CORS 响应头：本地可看，但浏览器限制 P2P 直播与 WebGL 滤镜。'
     },
 
     ko: {
@@ -1019,8 +1036,8 @@
       'monitor.active': '활성', 'monitor.idleAlert': '{m}분 동안 움직임이 없습니다!', 'monitor.frozenAlert': '영상이 멈춘 것 같습니다!',
       'footer.original': '원본 저장소', 'footer.by': 'Fenix Cam • Anycubic-remote-cam-lan 기반',
       'config.profile': '프로필', 'config.title': '카메라 설정', 'config.subtitle': '로컬 프린터 주소',
-      'config.name': '이름', 'config.protocol': '프로토콜', 'config.host': 'IP 또는 도메인',
-      'config.path': '포트 / 경로', 'config.pathHint': 'Anycubic은 18088/flv 사용', 'config.test': '테스트',
+      'config.preset': '프린터 프리셋', 'config.presetCustom': '사용자 지정', 'config.name': '이름', 'config.protocol': '프로토콜', 'config.host': 'IP 또는 도메인',
+      'config.path': '포트 / 경로', 'config.format': '포맷', 'config.formatAuto': '자동 감지', 'config.pathHint': 'Anycubic: 18088/flv • Creality/Klipper: 8080/?action=stream', 'config.test': '테스트',
       'config.save': '저장 및 연결', 'config.new': '+ 새 프로필', 'config.default': '기본값',
       'config.delete': '삭제', 'config.cancel': '취소',
       'shortcuts.title': '키보드 단축키', 'shortcuts.play': '재생 / 일시정지',
@@ -1034,7 +1051,8 @@
       'toast.testOk': '서버 응답 확인!', 'toast.testFail': '연결할 수 없습니다.',
       'toast.invalidHost': '유효한 IP/도메인을 입력하세요.', 'toast.invalidPort': '잘못된 포트/경로.',
       'toast.wrongPass': '비밀번호 오류 또는 방 없음.', 'toast.roomFull': '방이 가득 찼습니다.', 'toast.needPass': '방 비밀번호를 입력하세요.', 'toast.roomTimeout': '연결할 수 없습니다: 비밀번호 또는 방송 상태를 확인하세요.', 'toast.tlEmpty': '캡처된 프레임이 없습니다.', 'toast.tlLimit': '타임랩스 최대 프레임({n})에 도달했습니다.', 'toast.adminOffline': '관리자 방송을 찾을 수 없습니다.', 'toast.copyFail': '복사에 실패했습니다.',
-      'toast.safariHost': '이 브라우저는 captureStream()을 지원하지 않습니다.'
+      'toast.safariHost': '이 브라우저는 captureStream()을 지원하지 않습니다.',
+      'toast.mjpegNoCors': 'MJPEG 카메라에 CORS 헤더가 없습니다: 로컬 시청은 가능하지만 P2P/WebGL 캡처가 차단됩니다.'
     }
   };
 

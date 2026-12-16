@@ -107,6 +107,7 @@
       <section class="stage" id="stage" aria-label="Video">
         <div class="viewport" id="viewport">
           <video id="videoElement" muted playsinline autoplay></video>
+          <img id="mjpegElement" class="hidden" alt="">
           <canvas id="canvasElement" class="hidden"></canvas>
         </div>
         <div class="overlay overlay-grid hidden" id="ovGrid"></div>
@@ -361,6 +362,16 @@
         <h2 class="modal-title" id="configTitle" data-i18n="config.title"></h2>
         <p class="muted" data-i18n="config.subtitle"></p>
       </div>
+      <div class="field"><label for="cfgPreset" data-i18n="config.preset"></label>
+        <select class="form-select" id="cfgPreset">
+          <option value="custom" data-i18n="config.presetCustom">Personalizado</option>
+          <option value="anycubic">Anycubic Kobra (18088/flv)</option>
+          <option value="creality">Creality K1 / K1C / K1 Max / V3 (8080/?action=stream)</option>
+          <option value="klipper">Klipper / Mainsail / Fluidd (/webcam/?action=stream)</option>
+          <option value="octoprint">OctoPrint / Crowsnest (8080/?action=stream)</option>
+          <option value="esp32">ESP32-CAM (81/stream)</option>
+        </select>
+      </div>
       <div class="field"><label for="cfgName" data-i18n="config.name"></label><input class="form-input" id="cfgName" maxlength="40" placeholder="Kobra S1"></div>
       <div class="row">
         <div class="field" style="flex:0 0 110px"><label for="cfgProtocol" data-i18n="config.protocol"></label>
@@ -368,9 +379,18 @@
         </div>
         <div class="field"><label for="cfgHost" data-i18n="config.host"></label><input class="form-input" id="cfgHost" placeholder="192.168.1.6" autocomplete="off" spellcheck="false"></div>
       </div>
-      <div class="field"><label for="cfgPath" data-i18n="config.path"></label><input class="form-input" id="cfgPath" placeholder="18088/flv" autocomplete="off" spellcheck="false">
-        <span class="muted" data-i18n="config.pathHint"></span>
+      <div class="row">
+        <div class="field"><label for="cfgPath" data-i18n="config.path"></label><input class="form-input" id="cfgPath" placeholder="18088/flv" autocomplete="off" spellcheck="false"></div>
+        <div class="field" style="flex:0 0 135px"><label for="cfgFormat" data-i18n="config.format"></label>
+          <select class="form-select" id="cfgFormat">
+            <option value="auto" data-i18n="config.formatAuto">Automático</option>
+            <option value="flv">FLV (Anycubic)</option>
+            <option value="mpegts">MPEG-TS</option>
+            <option value="mjpeg">MJPEG (Klipper/Creality)</option>
+          </select>
+        </div>
       </div>
+      <span class="muted" data-i18n="config.pathHint"></span>
       <div class="muted" id="cfgPreview" style="font-family:monospace"></div>
       <div class="warn-box hidden" id="cfgError" role="alert"></div>
       <div class="button-group">

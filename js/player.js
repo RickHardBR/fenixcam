@@ -15,12 +15,14 @@
    * Cria o controlador do player.
    * eventos: state(state, info), stats(obj), log(msg, type), frame()
    */
-  function createPlayer(video) {
-    const { createEmitter, isMixedContent } = RC.utils;
+  function createPlayer(video, mjpegImg) {
+    const { createEmitter, isMixedContent, detectStreamFormat } = RC.utils;
     const events = createEmitter();
 
     let player = null;
     let url = '';
+    let formatOpt = 'auto';
+    let activeFormat = 'flv'; // flv | mpegts | mjpeg
     let mode = 'idle'; // idle | url | stream
     let state = 'idle';
     let engine = 'mpegts'; // mpegts | flv
@@ -36,6 +38,10 @@
     let speed = 0;
     let gotBytes = false;
     let userPaused = false;
+    let mjpegActive = false;
+    let mjpegTryCors = false;
+    let mjpegCorsOk = false;
+    let mjpegPaused = false;
 
     const log = (msg, type = 'info') => events.emit('log', msg, type);
 
@@ -80,6 +86,18 @@
       }
     }
 
+    function clearMjpeg() {
+      mjpegActive = false;
+      mjpegPaused = false;
+      mjpegCorsOk = false;
+      if (!mjpegImg) return;
+      mjpegImg.onload = null;
+      mjpegImg.onerror = null;
+      mjpegImg.removeAttribute('crossorigin');
+      mjpegImg.removeAttribute('src');
+      mjpegImg.classList.add('hidden');
+    }
+
     function resetVideo() {
       try { video.pause(); } catch (e) { /* ignora */ }
       video.removeAttribute('src');
@@ -90,12 +108,13 @@
       if (mode !== 'url') return;
       clearTimers();
       // Alterna para flv.js como fallback se for stream FLV e falhou com mpegts
-      if (detectType(url) === 'flv' && getLib('flv') && getLib('flv').isSupported()) {
+      if (activeFormat === 'flv' && detectType(url) === 'flv' && getLib('flv') && getLib('flv').isSupported()) {
         engine = engine === 'mpegts' ? 'flv' : (getLib('mpegts') ? 'mpegts' : 'flv');
       }
       const delay = BACKOFF[Math.min(attempt, BACKOFF.length - 1)];
       attempt += 1;
-      log(`Reconnecting in ${delay}s (${reason}) [engine=${engine}]`, 'warn');
+      const engineLabel = activeFormat === 'mjpeg' ? 'mjpeg' : engine;
+      log(`Reconnecting in ${delay}s (${reason}) [engine=${engineLabel}]`, 'warn');
       setState('reconnecting', { seconds: delay, reason, code: lastError && lastError.code, detail: lastError && lastError.detail, force: true });
       reconnectTimer = setTimeout(() => connect(), delay * 1000);
     }
@@ -103,29 +122,95 @@
     function fail(code, detail) {
       lastError = { code, detail };
       log(`Error [${code}] ${detail || ''}`.trim(), 'error');
+      clearMjpeg();
       destroyLib();
       setState('error', { code, detail, force: true });
       scheduleReconnect(code);
     }
 
-    function connect() {
+    function connectMjpeg(tryCors) {
+      if (!mjpegImg) {
+        fail('unsupported', 'MJPEG element missing');
+        return;
+      }
       clearTimers();
       destroyLib();
       resetVideo();
+      video.classList.add('hidden');
+      mjpegImg.classList.remove('hidden');
+      mjpegActive = true;
+      mjpegTryCors = !!tryCors;
+      mjpegCorsOk = false;
+      mjpegPaused = false;
+      userPaused = false;
+      mjpegImg.onload = null;
+      mjpegImg.onerror = null;
+      mjpegImg.removeAttribute('src');
+      if (tryCors) mjpegImg.crossOrigin = 'anonymous';
+      else mjpegImg.removeAttribute('crossorigin');
 
-      if (!isSupported()) {
-        mode = 'idle';
-        setState('error', { code: 'unsupported', force: true });
-        log('Browser does not support MSE live playback', 'error');
-        return;
-      }
+      setState('connecting', { force: true });
+      log(`Connecting to ${url} (mjpeg${tryCors ? ', cors' : ', no-cors'})`);
+
+      mjpegImg.onload = () => {
+        if (!mjpegActive || mode !== 'url' || activeFormat !== 'mjpeg') return;
+        clearTimeout(connectTimer);
+        attempt = 0;
+        mjpegCorsOk = mjpegTryCors;
+        if (!playingSince) playingSince = Date.now();
+        lastFrameAt = performance.now();
+        setState('playing');
+        log(`MJPEG active: ${mjpegImg.naturalWidth}x${mjpegImg.naturalHeight}${mjpegCorsOk ? '' : ' (no-CORS)'}`, mjpegCorsOk ? 'success' : 'warn');
+      };
+
+      mjpegImg.onerror = () => {
+        if (!mjpegActive || mode !== 'url' || activeFormat !== 'mjpeg') return;
+        if (mjpegTryCors) {
+          log('MJPEG CORS rejected; falling back to standard view', 'warn');
+          clearTimeout(connectTimer);
+          connectMjpeg(false);
+          return;
+        }
+        fail('network', 'MJPEG stream unreachable');
+      };
+
+      connectTimer = setTimeout(() => {
+        if (state === 'connecting' && mjpegActive) {
+          fail('timeout', `No MJPEG frame after ${CONNECT_TIMEOUT_MS / 1000}s`);
+        }
+      }, CONNECT_TIMEOUT_MS);
+
+      const sep = url.includes('?') ? '&' : '?';
+      mjpegImg.src = `${url}${sep}_t=${Date.now()}`;
+    }
+
+    function connect() {
+      clearTimers();
+      clearMjpeg();
+      destroyLib();
+      resetVideo();
+
       if (isMixedContent(root.location && root.location.protocol, url)) {
         setState('error', { code: 'mixed', force: true });
         log('Mixed content blocked: page is HTTPS but stream is HTTP', 'error');
         return; // nao adianta reconectar
       }
 
-      const type = detectType(url);
+      activeFormat = detectStreamFormat ? detectStreamFormat(url, formatOpt) : detectType(url);
+      if (activeFormat === 'mjpeg') {
+        connectMjpeg(true);
+        return;
+      }
+
+      video.classList.remove('hidden');
+      if (!isSupported()) {
+        mode = 'idle';
+        setState('error', { code: 'unsupported', force: true });
+        log('Browser does not support MSE live playback', 'error');
+        return;
+      }
+
+      const type = activeFormat === 'mpegts' ? 'mpegts' : 'flv';
       if (type === 'mpegts' || !getLib('flv')) engine = 'mpegts';
       else if (!getLib('mpegts')) engine = 'flv';
       const lib = getLib(engine);
@@ -249,6 +334,19 @@
     const statsTimer = setInterval(() => {
       fps = frameCount;
       frameCount = 0;
+      if (mode === 'url' && activeFormat === 'mjpeg') {
+        events.emit('stats', {
+          fps: null,
+          width: mjpegImg ? mjpegImg.naturalWidth : 0,
+          height: mjpegImg ? mjpegImg.naturalHeight : 0,
+          speed: 0,
+          buffer: null,
+          dropped: null,
+          total: null,
+          uptime: playingSince && state !== 'error' && state !== 'paused' ? (Date.now() - playingSince) / 1000 : 0
+        });
+        return;
+      }
       const q = video.getVideoPlaybackQuality ? video.getVideoPlaybackQuality() : null;
       let buffer = null;
       if (video.buffered && video.buffered.length) {
@@ -265,7 +363,7 @@
         uptime: playingSince && state !== 'error' ? (Date.now() - playingSince) / 1000 : 0
       });
 
-      // Watchdog: stream travado sem erro (somente no modo LAN; WebRTC pausa/retoma sozinho)
+      // Watchdog: stream travado sem erro (somente no modo LAN FLV/TS; WebRTC pausa/retoma sozinho)
       const timeoutMs = mode === 'stream' ? 20000 : FREEZE_TIMEOUT_MS;
       const stalled = (state === 'playing' || state === 'buffering') && !video.paused &&
         performance.now() - lastFrameAt > timeoutMs;
@@ -279,7 +377,7 @@
 
     // Ao voltar para a aba, salta para o "ao vivo"
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState !== 'visible' || mode !== 'url') return;
+      if (document.visibilityState !== 'visible' || mode !== 'url' || activeFormat === 'mjpeg') return;
       if (video.buffered && video.buffered.length) {
         const end = video.buffered.end(video.buffered.length - 1);
         if (end - video.currentTime > 2) {
@@ -295,9 +393,13 @@
       get state() { return state; },
       get url() { return url; },
       get mode() { return mode; },
+      get format() { return mode === 'stream' ? 'webrtc' : activeFormat; },
+      get isMjpeg() { return mode === 'url' && activeFormat === 'mjpeg'; },
+      get mjpegCorsOk() { return mjpegCorsOk; },
       isSupported,
-      start(newUrl) {
+      start(newUrl, fmt = 'auto') {
         url = newUrl;
+        formatOpt = fmt || 'auto';
         mode = 'url';
         attempt = 0;
         playingSince = 0;
@@ -310,7 +412,10 @@
       /** Modo espectador: recebe MediaStream via WebRTC */
       setStream(stream) {
         clearTimers();
+        clearMjpeg();
         destroyLib();
+        video.classList.remove('hidden');
+        activeFormat = 'webrtc';
         mode = 'stream';
         userPaused = false;
         playingSince = 0;
@@ -320,20 +425,38 @@
       },
       stop() {
         clearTimers();
+        clearMjpeg();
         destroyLib();
         resetVideo();
+        video.classList.remove('hidden');
+        activeFormat = 'flv';
         mode = 'idle';
         setState('idle', { force: true });
       },
       destroy() {
         clearInterval(statsTimer);
         clearTimers();
+        clearMjpeg();
         destroyLib();
         resetVideo();
+        video.classList.remove('hidden');
         mode = 'idle';
         setState('idle', { force: true });
       },
       togglePause() {
+        if (mode === 'url' && activeFormat === 'mjpeg') {
+          if (mjpegPaused) {
+            connectMjpeg(true);
+            return false;
+          }
+          clearTimers();
+          clearMjpeg();
+          mjpegPaused = true;
+          if (mjpegImg) mjpegImg.classList.remove('hidden');
+          video.classList.add('hidden');
+          setState('paused');
+          return true;
+        }
         if (video.paused) {
           userPaused = false;
           if (mode === 'url' && video.buffered.length) {
@@ -346,7 +469,7 @@
         video.pause();
         return true;
       },
-      get paused() { return video.paused; }
+      get paused() { return mode === 'url' && activeFormat === 'mjpeg' ? mjpegPaused : video.paused; }
     };
   }
 

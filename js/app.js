@@ -51,13 +51,14 @@
 
   // Instancias principais
   const video = $('videoElement');
+  const mjpegImg = $('mjpegElement');
   const canvas = $('canvasElement');
   const stage = $('stage');
   const viewport = $('viewport');
-  const player = RC.createPlayer(video);
-  const renderer = RC.createRenderer(stage, viewport, video, canvas);
+  const player = RC.createPlayer(video, mjpegImg);
+  const renderer = RC.createRenderer(stage, viewport, video, canvas, mjpegImg);
   const capture = RC.createCapture(video, renderer);
-  const monitor = RC.createMonitor(video, $('monSpark'));
+  const monitor = RC.createMonitor(video, $('monSpark'), mjpegImg);
   const share = RC.createShare(video, renderer);
 
   $('rendererInfo').textContent = renderer.backend;
@@ -75,7 +76,14 @@
   player.on('log', addLog);
 
   // ---------- Perfis de impressora + migracao do formato legado ----------
-  const DEFAULT_PROFILE = { id: 'default', name: 'Anycubic LAN', protocol: 'http', host: '192.168.1.6', path: '18088/flv' };
+  const DEFAULT_PROFILE = { id: 'default', name: 'Anycubic LAN', protocol: 'http', host: '192.168.1.6', path: '18088/flv', format: 'auto' };
+  const PRESETS = {
+    anycubic: { name: 'Anycubic Kobra', protocol: 'http', path: '18088/flv', format: 'flv' },
+    creality: { name: 'Creality K1 / V3', protocol: 'http', path: '8080/?action=stream', format: 'mjpeg' },
+    klipper: { name: 'Klipper / Mainsail', protocol: 'http', path: 'webcam/?action=stream', format: 'mjpeg' },
+    octoprint: { name: 'OctoPrint / Crowsnest', protocol: 'http', path: '8080/?action=stream', format: 'mjpeg' },
+    esp32: { name: 'ESP32-CAM', protocol: 'http', path: '81/stream', format: 'mjpeg' }
+  };
   function loadProfiles() {
     let list = store.get('profiles', null);
     if (!Array.isArray(list) || !list.length) {
@@ -126,7 +134,7 @@
     const url = buildUrl(p.protocol, p.host, p.path);
     $('urlStatus').textContent = url;
     markStep(4, 'active');
-    player.start(url);
+    player.start(url, p.format || 'auto');
   }
 
   $('profileSelect').addEventListener('change', (e) => {
@@ -212,7 +220,8 @@
       txt.textContent = t(key);
       txt.classList.add('warning');
       // Nao cobre a tela com loading durante micro-buffering se ja ha imagem
-      const hasVideo = video.readyState >= 2 && video.videoWidth > 0;
+      const hasVideo = (video.readyState >= 2 && video.videoWidth > 0) ||
+        (mjpegImg && !mjpegImg.classList.contains('hidden') && mjpegImg.complete && mjpegImg.naturalWidth > 0);
       loading.classList.toggle('hidden', st === 'buffering' && hasVideo);
       ltxt.textContent = t(key);
       if (st === 'connecting' && !isViewer) stopOverlayBtn.classList.remove('hidden');
@@ -337,11 +346,14 @@
     } catch (e) { toast(e.message, 'warn'); }
   });
   $('snapshotBtn').addEventListener('click', () => {
-    if (capture.snapshot()) toast(t('toast.snapshot'), 'success');
+    const res = capture.snapshot();
+    if (res === 'tainted') toast(t('toast.mjpegNoCors'), 'warn', 6000);
+    else if (res) toast(t('toast.snapshot'), 'success');
   });
   $('recordBtn').addEventListener('click', () => {
     const res = capture.toggleRecord();
-    if (res === null) toast(t('toast.safariHost'), 'warn');
+    if (res === 'tainted') toast(t('toast.mjpegNoCors'), 'warn', 6000);
+    else if (res === null) toast(t('toast.safariHost'), 'warn');
     else if (res === true) toast(t('toast.recStart'));
     else if (res === false) toast(t('toast.recStop'), 'success');
   });
@@ -821,7 +833,12 @@
       });
       $('goLiveBtn').textContent = t('share.stopLive');
     } catch (e) {
-      toast(e.message === 'NO_CAPTURE_STREAM' ? t('toast.safariHost') : e.message, 'error', 6000);
+      toast(
+        e.message === 'MJPEG_NO_CORS' ? t('toast.mjpegNoCors')
+          : (e.message === 'NO_CAPTURE_STREAM' ? t('toast.safariHost') : e.message),
+        'error',
+        7000
+      );
     } finally {
       $('goLiveBtn').disabled = false;
     }
@@ -869,16 +886,28 @@
   function openConfigModal(forceNew) {
     editingNewProfile = !!forceNew || !profiles.length;
     const p = editingNewProfile ? DEFAULT_PROFILE : (getActiveProfile() || DEFAULT_PROFILE);
+    $('cfgPreset').value = 'custom';
     $('cfgName').value = editingNewProfile ? '' : (p.name || '');
     $('cfgProtocol').value = p.protocol || 'http';
     $('cfgHost').value = p.host || '';
     $('cfgPath').value = p.path || '';
+    $('cfgFormat').value = p.format || 'auto';
     $('cfgError').classList.add('hidden');
     $('cfgDeleteBtn').classList.toggle('hidden', editingNewProfile || profiles.length <= 1);
     updateCfgPreview();
     $('configModal').classList.add('open');
     $('cfgHost').focus();
   }
+
+  $('cfgPreset').addEventListener('change', (e) => {
+    const preset = PRESETS[e.target.value];
+    if (!preset) return;
+    $('cfgName').value = preset.name;
+    $('cfgProtocol').value = preset.protocol;
+    $('cfgPath').value = preset.path;
+    $('cfgFormat').value = preset.format;
+    updateCfgPreview();
+  });
 
   function closeModals(force = false) {
     document.querySelectorAll('.modal.open').forEach((m) => {
@@ -910,7 +939,8 @@
       name: $('cfgName').value.trim() || host,
       protocol: $('cfgProtocol').value,
       host,
-      path
+      path,
+      format: $('cfgFormat').value || 'auto'
     };
   }
 
@@ -949,10 +979,12 @@
 
   $('cfgNewBtn').addEventListener('click', () => openConfigModal(true));
   $('cfgDefaultBtn').addEventListener('click', () => {
+    $('cfgPreset').value = 'anycubic';
     $('cfgName').value = DEFAULT_PROFILE.name;
     $('cfgProtocol').value = DEFAULT_PROFILE.protocol;
     $('cfgHost').value = DEFAULT_PROFILE.host;
     $('cfgPath').value = DEFAULT_PROFILE.path;
+    $('cfgFormat').value = DEFAULT_PROFILE.format;
     updateCfgPreview();
   });
   $('cfgDeleteBtn').addEventListener('click', () => {

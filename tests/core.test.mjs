@@ -26,8 +26,21 @@ test('isValidHost valida IPv4, IPv6 e dominios', () => {
 test('isValidPortPath valida portas e caminhos', () => {
   assert.equal(utils.isValidPortPath('18088/flv'), true);
   assert.equal(utils.isValidPortPath('/flv'), true);
+  assert.equal(utils.isValidPortPath('8080/?action=stream'), true);
+  assert.equal(utils.isValidPortPath('/webcam/?action=stream'), true);
+  assert.equal(utils.isValidPortPath('81/stream'), true);
   assert.equal(utils.isValidPortPath('70000'), false);
   assert.equal(utils.isValidPortPath('abc'), false);
+});
+
+test('detectStreamFormat identifica flv, mpegts e mjpeg corretamente', () => {
+  assert.equal(utils.detectStreamFormat('http://192.168.1.6:18088/flv'), 'flv');
+  assert.equal(utils.detectStreamFormat('http://192.168.1.6:18088/live.ts'), 'mpegts');
+  assert.equal(utils.detectStreamFormat('http://192.168.1.6:8080/?action=stream'), 'mjpeg');
+  assert.equal(utils.detectStreamFormat('http://192.168.1.6/webcam/?action=stream'), 'mjpeg');
+  assert.equal(utils.detectStreamFormat('http://192.168.1.6:81/stream'), 'mjpeg');
+  assert.equal(utils.detectStreamFormat('http://192.168.1.6:8080/video', 'mjpeg'), 'mjpeg');
+  assert.equal(utils.detectStreamFormat('http://192.168.1.6:8080/stream', 'flv'), 'flv');
 });
 
 test('isMixedContent detecta pagina HTTPS com stream HTTP/WS', () => {

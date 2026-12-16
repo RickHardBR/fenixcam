@@ -1,67 +1,148 @@
-# Fenix Cam — Anycubic 3D Printer Live
+# 🔥 Fenix Cam — Câmera Ao Vivo, WebGL & Live P2P para Impressoras 3D
 
-Visualizador moderno para câmera de impressoras 3D (Anycubic Kobra em Modo LAN e streams HTTP-FLV / MPEG-TS), com melhoria de imagem em WebGL, compartilhamento ao vivo P2P sem servidor, chat interativo, timelapse no navegador e detector de parada.
-
----
-
-## Como usar
-
-### 1. Assistir localmente (em 1 único arquivo portátil!)
-Você **não** precisa baixar o repositório inteiro nem instalar nada:
-
-1. Baixe apenas o arquivo **[FenixCam.html](FenixCam.html)** (pelo botão **⬇ App Local** no site hospedado em HTTPS ou clicando em *Download raw file* aqui no GitHub).
-2. Ative o **Modo LAN** na impressora e inicie a câmera no **Anycubic Slicer / Next**.
-3. Dê dois cliques no `FenixCam.html` baixado para abrir direto no navegador (`file://`).
-4. Informe o IP da impressora e porta/caminho (padrão: `18088/flv`).
-
-> **Por que usar o arquivo local para a impressora?** Navegadores bloqueiam por segurança (*Mixed Content*) quando um site em **HTTPS** (Vercel/GitHub Pages) tenta acessar um endereço **HTTP** da rede local (`http://192.168...`). O `FenixCam.html` portátil em `file://` contorna isso em Windows, macOS e Linux sem avisos de antivírus/SmartScreen.
->
-> **Para desenvolvedores:** após editar `index.html`, `css/` ou `js/`, execute `node scripts/build-standalone.mjs` para regenerar o `FenixCam.html`.
-
-### 2. Compartilhar ao vivo pela web (P2P, grátis e sem servidor)
-O navegador que assiste localmente atua como **Host**:
-1. Na aba **Transmitir**, informe a URL pública HTTPS onde este projeto está hospedado (ex.: `https://seu-usuario.github.io/cameraanycubic/`) caso esteja abrindo localmente via `file://`.
-2. Opcionalmente defina uma **senha** e limite de espectadores.
-3. Clique em **Transmitir ao Vivo** — um **link** e um **QR code** serão gerados.
-4. Quem abrir o link (em HTTPS!) recebe o vídeo via **WebRTC P2P (Trystero)** com sinalização criptografada por relays Nostr, além de **chat ao vivo** e **reações flutuantes**.
-
-> **Limitação:** o upload do seu navegador envia o vídeo para cada espectador (~5 a 10 pessoas simultâneas em boa qualidade). Em redes com NAT muito restritivo, informe um servidor **TURN** em *Avançado*. No Safari como Host, `video.captureStream()` não é suportado (espectadores no Safari funcionam normalmente).
-
-### 3. Modo Admin (PC + Celular, sem banco de dados)
-- Clique em **🔑 Admin** para desbloquear o cofre criptografado em [js/vault.js](js/vault.js) (**PBKDF2-SHA256 com 310.000 iterações + AES-256-GCM**).
-- Nenhuma senha ou e-mail fica legível no repositório do GitHub.
-- Ao iniciar a live no PC estando logado como Admin, o app usa sua **sala privada**. Quando você entra pelo celular em HTTPS e faz login como Admin, pode clicar em **📡 Conectar à minha câmera** na aba **🛡️ Admin** e controlar a câmera à distância (play/pause, reconectar, parar, chat e expulsão de usuários) com comandos assinados por **HMAC-SHA256**.
-- Para trocar usuário/senha no futuro, use a seção **Gerar novo cofre** na aba **🛡️ Admin** para baixar um novo `vault.js` e substituir no repositório.
-
-### 4. Modo OBS / Twitch / YouTube
-Em **Transmitir → Avançado**, copie o **Link limpo para OBS** (`?room=...&obs=1`) e adicione como *Browser Source* no OBS Studio (sem barras, sem menus, só o vídeo e o chat sobreposto).
+Transforme a câmera da sua impressora 3D em um painel profissional com **melhoria de imagem em tempo real (WebGL)**, **transmissão ao vivo pela internet com chat e senha sem precisar de servidor**, **timelapse no navegador** e **controle remoto pelo celular** — tudo rodando direto do navegador ou em **1 único arquivo portátil (`FenixCam.html`)** que não precisa instalar nada!
 
 ---
 
-## Escalando para dezenas/centenas de espectadores (`go2rtc` / `MediaMTX` + Cloudflare Tunnel)
+## 📋 Compatibilidade de Impressoras
 
-Se você quiser um link permanente 24/7 para muita gente sem depender do seu navegador:
+O Fenix Cam já vem com **presets prontos** no menu de configuração (**⚙️**) e detecção automática de formato:
 
-1. Instale o **[go2rtc](https://github.com/AlexxIT/go2rtc)** na máquina da rede local e configure `go2rtc.yaml`:
+| Impressora / Firmware | Formato | Porta / Caminho padrão | Onde assistir + Melhorar imagem | Compartilhar Live P2P / Gravar |
+| :--- | :--- | :--- | :---: | :---: |
+| **Anycubic Kobra** (Kobra 2 Pro/Plus/Max, Kobra 3, S1, etc.) | `HTTP-FLV` | `18088/flv` | ✅ Sim | ✅ Sim (nativo) |
+| **Creality K1 / K1C / K1 Max / Ender-3 V3** | `MJPEG` | `8080/?action=stream` | ✅ Sim | ✅ Sim *(requer CORS habilitado no host ou proxy)* |
+| **Klipper / Mainsail / Fluidd / Crowsnest** | `MJPEG` | `/webcam/?action=stream` | ✅ Sim | ✅ Sim *(requer `Access-Control-Allow-Origin`)* |
+| **OctoPrint** | `MJPEG` | `8080/?action=stream` | ✅ Sim | ✅ Sim *(requer CORS habilitado)* |
+| **ESP32-CAM** | `MJPEG` | `81/stream` | ✅ Sim | ✅ Sim *(requer CORS habilitado)* |
+| **Bambu Lab / Câmeras RTSP** (via `go2rtc`) | `MSE / FLV / WebRTC` | `1984/...` (via `go2rtc`) | ✅ Sim | ✅ Sim |
+
+> **Observação sobre MJPEG + Live P2P:** algumas câmeras MJPEG funcionam normalmente na sua tela local, mas não enviam o cabeçalho de segurança `Access-Control-Allow-Origin: *`. Por segurança dos navegadores, se esse cabeçalho faltar, você ainda assiste e usa filtros CSS na sua tela, mas o navegador bloqueia a captura de frames para P2P, WebGL, snapshot PNG e timelapse. Se precisar transmitir uma câmera MJPEG sem CORS, basta colocar o **[go2rtc](https://github.com/AlexxIT/go2rtc)** na frente ou habilitar CORS no servidor da impressora (ex.: `camera-streamer` / Crowsnest / nginx).
+
+---
+
+## ⚡ Passo 1 — Como usar sem baixar o projeto inteiro (1 único arquivo!)
+
+Você **não** precisa clonar este repositório nem instalar Node.js ou programas no seu PC:
+
+1. **Baixe apenas o arquivo portátil [`FenixCam.html`](FenixCam.html):**
+   - Se alguém te enviou o link do site hospedado (ex.: Vercel / GitHub Pages), clique no botão **⬇ App Local** no topo da página; **ou**
+   - Aqui no GitHub, clique no arquivo `FenixCam.html` e depois no botão **Download raw file** (ícone de seta para baixo).
+2. Dê **dois cliques** no `FenixCam.html` salvo no seu computador para abri-lo no Chrome, Edge ou Firefox (o endereço aparecerá como `file:///...`).
+3. Pronto! O arquivo único é **100% autossuficiente** (funciona offline na sua rede local) e serve para Windows, macOS e Linux sem avisos de SmartScreen/antivírus.
+
+> **Por que abrir o `FenixCam.html` localmente para assistir à impressora?**
+> Navegadores modernos bloqueiam por segurança (*Mixed Content*) quando um site público em **HTTPS** tenta ler uma câmera local em **HTTP** (`http://192.168...`). O `FenixCam.html` aberto direto do computador contorna esse bloqueio naturalmente, enquanto seus amigos assistem pelo link **HTTPS** público!
+
+---
+
+## 🛠️ Passo 2 — Configurando sua Impressora (Modo Host)
+
+### Anycubic Kobra (Modo LAN + Slicer)
+1. Na tela da impressora, ative o **Modo LAN** nas configurações de rede e anote o **IP** dela (ex.: `192.168.1.6`).
+2. Abra o **Anycubic Slicer / Anycubic Slicer Next** no computador e clique no botão de **Play da câmera** (isso liga o servidor de vídeo da impressora na porta `18088`).
+3. No **Fenix Cam**, clique em **⚙️ Configuração** (ou selecione no modal inicial), escolha o preset **Anycubic Kobra**, digite o IP e clique em **Salvar e Conectar**.
+4. *(Dica)* Depois que o vídeo aparecer no Fenix Cam, você pode até voltar a impressora para o Modo Cloud ou minimizar o slicer — enquanto o stream estiver ativo, ele continua funcionando.
+
+### Creality K1 / Klipper / Mainsail / Fluidd / OctoPrint / ESP32-CAM
+1. Descubra o IP da impressora/Raspberry Pi na sua rede local.
+2. No **Fenix Cam**, abra **⚙️ Configuração**.
+3. Em **Modelo / Preset**, selecione a opção correspondente (**Creality K1 / V3**, **Klipper / Mainsail**, **OctoPrint** ou **ESP32-CAM**) — o caminho e o formato `MJPEG` são preenchidos automaticamente.
+4. Digite apenas o **IP** em *IP ou Domínio* e clique em **Testar conexão** → **Salvar e Conectar**.
+
+---
+
+## 🎨 Passo 3 — Melhorando a Imagem, Marca d'Água e Gravação
+
+Enquanto assiste à câmera no Modo Host, explore as ferramentas:
+- **Aba 🖼️ Imagem:**
+  - Ajuste **Brilho, Contraste, Saturação, Gama, Matiz** e **Nitidez (AMD FidelityFX CAS)** acelerada por GPU (WebGL).
+  - Ative **Modo Noturno** para impressoras com pouca iluminação ou **Redução de Ruído**.
+  - Gire a câmera em **90° / 180° / 270°** ou faça **Espelhamento Horizontal/Vertical** (ideal para câmeras montadas de ponta-cabeça).
+  - Adicione **Grade 3x3**, **Mira central**, **Relógio ao vivo** e **Marca d'água personalizada** (texto e/ou sua logo em imagem PNG!).
+  - **Zoom e Pan:** use a roda do mouse (ou pinça no celular) para dar zoom de até 6x e arraste para inspecionar o bico/primeira camada. Dê duplo clique para alternar zoom 2.5x.
+- **Barra de controles inferior:**
+  - **▶ / ⏸ Play/Pause** e **⏹ Parar** (encerra completamente tentativas de conexão).
+  - **📷 Foto:** salva uma captura PNG com data/hora.
+  - **⏺ Gravar:** grava um vídeo `.webm`/`.mp4` direto no navegador.
+  - **⏱ Timelapse:** captura um quadro a cada X segundos e exporta tudo em um vídeo WebM sem usar servidor.
+
+---
+
+## 🔴 Passo 4 — Compartilhando a Impressão ao Vivo (Live P2P com Chat)
+
+Você pode enviar um link para amigos ou grupos assistirem à impressão em tempo real — **de graça e sem servidor próprio** (via **WebRTC P2P + Trystero**):
+
+1. No seu PC (com a câmera já passando no `FenixCam.html`), abra a aba **📡 Transmitir**.
+2. Como você abriu o arquivo localmente (`file://`), preencha o campo **URL pública do visor** com o endereço HTTPS onde o Fenix Cam está hospedado (ex.: `https://fenixcam.vercel.app/` ou seu GitHub Pages). *(Esse campo fica salvo para as próximas lives!)*
+3. Configure:
+   - **Senha da sala** (opcional, altamente recomendado se for só para amigos — criptografia ponta-a-ponta na sala).
+   - **Limite de espectadores** (ex.: 5 a 10 pessoas para não sobrecarregar o seu upload).
+   - **Transmitir com filtros aplicados:** marque esta opção se quiser que os espectadores vejam exatamente suas correções de brilho, nitidez, rotação, relógio e marca d'água!
+4. Clique em **🔴 Transmitir ao Vivo**.
+5. Copie o **Link de compartilhamento** (ou mostre o **QR Code**) para quem vai assistir!
+
+### Como funciona para quem assiste?
+- Quem abrir o link (no PC ou celular) digita o **nome/apelido** e a **senha** (se houver).
+- Assiste ao vivo **sem precisar configurar impressora nem baixar nada**, vê sua logo/marca d'água/relógio, envia **mensagens no chat** (com alinhamento "Você:" à direita) e dispara **reações flutuantes** na tela (🔥👏😍😱🍝🚀❤️).
+- No chat, o Host pode ativar/desativar bate-papo, ligar **Modo Lento** e **Expulsar** usuários.
+
+> **Dica de rede (NAT restrito):** se algum amigo não conseguir carregar o vídeo por estar atrás de rede 4G/CGNAT muito restritiva, abra **Avançado → Servidor TURN** e informe um TURN gratuito (ex.: Metered / Cloudflare TURN).
+
+---
+
+## 📱 Passo 5 — Modo Admin Remoto (PC + Celular, sem Banco de Dados)
+
+Quer controlar sua transmissão pelo celular quando estiver longe do PC?
+- No repositório do GitHub existe um cofre criptografado em [`js/vault.js`](js/vault.js) usando **PBKDF2-SHA256 (310.000 iterações) + AES-256-GCM** — ninguém que olhar seu GitHub consegue descobrir seu e-mail ou senha.
+- **No PC Host:** antes de clicar em *Transmitir ao Vivo*, faça login clicando em **🔑 Admin** no topo. Ao iniciar a live, ela publica um *beacon* criptografado invisível para outros usuários.
+- **No Celular:** abra o site em HTTPS, clique em **🔑 Admin**, faça login com sua conta e clique em **📡 Conectar à minha câmera** na aba **🛡️ Admin**. Você entra direto na sala e ganha botões de **controle remoto assinados via HMAC-SHA256** (Play/Pause, Reconectar, Parar live, moderação).
+- **Quer usar sua própria senha Admin?** Na aba **🛡️ Admin → Gerar novo cofre**, digite seu usuário e senha novos para baixar um `vault.js` exclusivo e substitua no seu fork/deploy.
+
+---
+
+## 🎥 Modo OBS Studio / Twitch / YouTube
+Na aba **Transmitir → Avançado**, copie o **Link limpo para OBS** (`?room=...&obs=1`) e adicione como *Browser Source* no OBS Studio — exibe apenas a câmera limpa + overlays configurados pelo Host.
+
+---
+
+## 🚀 Escalando para Dezenas/Centenas de Espectadores (`go2rtc` + Cloudflare Tunnel)
+O modo P2P do navegador envia um stream por espectador (ideal para ~5 a 10 pessoas). Para lives públicas enormes em grupos ou redes sociais sem pesar seu upload:
+
+1. Baixe o **[go2rtc](https://github.com/AlexxIT/go2rtc)** e crie um `go2rtc.yaml`:
    ```yaml
    api:
      listen: ":1984"
      origin: "*"
    streams:
      impressora:
-       - http://192.168.1.6:18088/flv
+       - http://192.168.1.6:18088/flv   # ou sua URL MJPEG/RTSP
    ```
-2. Exponha `localhost:1984` usando um **Cloudflare Tunnel** (`cloudflared tunnel`).
-3. Como o túnel é HTTPS, o go2rtc negocia WebRTC ou MSE/WebSocket automaticamente sem problemas de *mixed content*.
+2. Exponha a porta `1984` com **Cloudflare Tunnel** (`cloudflared tunnel --url http://localhost:1984`).
+3. Como o túnel gera uma URL **HTTPS**, qualquer pessoa pode abrir sem bloqueio de Mixed Content e o `go2rtc` entrega WebRTC/MSE escalável.
 
 ---
 
-## Recursos incluídos
-- **Player `mpegts.js`**: *latency chasing* nativo, reconexão com backoff exponencial, watchdog de stream congelado, suporte a iOS 17.1+ (`ManagedMediaSource`).
-- **10 idiomas**: Português (BR), English, Español, Français, Deutsch, Italiano, Русский, 日本語, 简体中文, 한국어 (detecção automática).
-- **Melhoria de imagem (WebGL)**: nitidez adaptativa **AMD FidelityFX CAS**, brilho, contraste, saturação, gama, matiz, modo noturno, redução de ruído, rotação 90°/180°/270°, espelhamento e zoom/pan (scroll/pinça).
-- **Captura**: snapshot PNG com data/hora, gravação de clipe WebM/MP4 e **timelapse no navegador**.
-- **Monitoramento**: detector de parada/inatividade por diferença de frames com gráfico e notificação do sistema, Wake Lock e suporte a PWA.
+## ❓ Solução Rápida de Problemas
+- **"Bloqueio Mixed Content" no site HTTPS:** você tentou abrir uma câmera `http://192.168...` dentro de um site `https://...`. Clique em **⬇ App Local** para baixar e usar o `FenixCam.html` direto do seu PC.
+- **Câmera não conecta (Anycubic):** confirme se o **Modo LAN** está ativo na impressora, se o **Anycubic Slicer** abriu o player da câmera ao menos uma vez, e se o IP não mudou no roteador.
+- **Câmera MJPEG exibe imagem, mas não transmite P2P / não tira foto:** o servidor da câmera não enviou o cabeçalho `Access-Control-Allow-Origin: *` (CORS). Ative CORS no servidor/proxy ou passe o stream pelo `go2rtc`.
+- **Erro ao iniciar Live no Safari (Mac/iPhone):** o Safari não implementa `captureStream()` no `<video>` para agir como Host. Use **Chrome, Edge ou Firefox** no PC que transmite (como espectador, o Safari no iPhone funciona perfeitamente!).
 
-## Créditos
-Baseado no projeto original [T30dev/Anycubic-remote-cam-lan](https://github.com/T30dev/Anycubic-remote-cam-lan) (preservado em [Remote-cam.original.html](Remote-cam.original.html)).
+---
+
+## 🛣️ Roadmap (Próximas Evoluções)
+- [ ] **Compartilhar Tela do PC (estilo Discord):** usar a API nativa `navigator.mediaDevices.getDisplayMedia()` no Host para transmitir o fatiador, janela do PC ou múltiplas câmeras com o mesmo sistema de sala, chat e overlays.
+- [ ] **Suporte nativo a áudio do microfone** nas transmissões explicando a impressão.
+- [ ] **Multi-câmera (mosaico 2x2)** alternando ou combinando múltiplas impressoras na mesma sala.
+
+---
+
+## 🛠️ Desenvolvimento e Build
+Este projeto usa HTML/CSS/JS puro sem dependências de build em runtime:
+- `index.html`, `css/style.css`, `js/*.js` — aplicação modular principal.
+- `node scripts/build-standalone.mjs` — gera o arquivo único portátil [`FenixCam.html`](FenixCam.html).
+- `node --test tests/core.test.mjs` — executa a suíte de testes unitários automatizados.
+
+## 📄 Créditos
+Baseado originalmente em [T30dev/Anycubic-remote-cam-lan](https://github.com/T30dev/Anycubic-remote-cam-lan) (código legado preservado em [Remote-cam.original.html](Remote-cam.original.html)).

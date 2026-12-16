@@ -3,7 +3,7 @@
   'use strict';
   const RC = (root.RC = root.RC || {});
 
-  function createMonitor(video, sparkCanvas) {
+  function createMonitor(video, sparkCanvas, mjpegImg) {
     const { createEmitter, beep } = RC.utils;
     const events = createEmitter();
 
@@ -64,9 +64,17 @@
 
     const tickTimer = setInterval(() => {
       if (!enabled && !sparkVisible) return;
-      if (video.readyState < 2 || video.paused || video.videoWidth === 0) return;
-      sCtx.drawImage(video, 0, 0, 64, 36);
-      const data = sCtx.getImageData(0, 0, 64, 36).data;
+      const useImg = !!(mjpegImg && !mjpegImg.classList.contains('hidden') && mjpegImg.complete && mjpegImg.naturalWidth > 0);
+      const src = useImg ? mjpegImg : video;
+      const ready = useImg ? (mjpegImg.naturalWidth > 0) : (video.readyState >= 2 && !video.paused && video.videoWidth > 0);
+      if (!ready) return;
+      let data;
+      try {
+        sCtx.drawImage(src, 0, 0, 64, 36);
+        data = sCtx.getImageData(0, 0, 64, 36).data;
+      } catch (e) {
+        return; // MJPEG sem CORS impede getImageData
+      }
       const curLuma = useA ? lumaA : lumaB;
       const prevLuma = useA ? lumaB : lumaA;
       let diffSum = 0;

@@ -90,7 +90,7 @@
     }
   `;
 
-  function createRenderer(stage, viewport, video, canvas) {
+  function createRenderer(stage, viewport, video, canvas, mjpegImg) {
     const { clamp, createEmitter } = RC.utils;
     const events = createEmitter();
     let opts = { ...DEFAULTS };
@@ -103,6 +103,9 @@
     let forceCanvas = false;
     let dirty = true;
     let lastVideoTime = -1;
+    let lastImgSrc = '';
+    let lastMjpegDrawAt = 0;
+    let mjpegTainted = false;
 
     // Zoom & pan
     let zoom = 1;
@@ -202,21 +205,51 @@
       events.emit('zoom', zoom);
     }
 
-    function applyCssFallback() {
+    function isMjpegReady() {
+      return !!(mjpegImg && !mjpegImg.classList.contains('hidden') && mjpegImg.complete && mjpegImg.naturalWidth > 0);
+    }
+
+    function isVideoReady() {
+      return !!(video && !video.classList.contains('hidden') && video.readyState >= 2 && video.videoWidth > 0);
+    }
+
+    function applyCssFallback(target) {
+      const el = target || (isMjpegReady() ? mjpegImg : video);
+      if (!el) return;
       const b = 1 + opts.brightness + (opts.night ? 0.25 : 0);
       const c = opts.contrast * (opts.night ? 1.15 : 1);
-      video.style.filter = `brightness(${b}) contrast(${c}) saturate(${opts.saturation}) hue-rotate(${opts.hue}deg)`;
+      el.style.filter = `brightness(${b}) contrast(${c}) saturate(${opts.saturation}) hue-rotate(${opts.hue}deg)`;
     }
 
     function drawWebGLFrame() {
-      if (!gl || !video || video.readyState < 2 || video.videoWidth <= 0) return;
-      if (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight) {
-        canvas.width = video.videoWidth;
-        canvas.height = video.videoHeight;
+      if (!gl) return false;
+      const mjpegMode = isMjpegReady();
+      const srcEl = mjpegMode ? mjpegImg : (isVideoReady() ? video : null);
+      if (!srcEl) return false;
+      if (mjpegMode) {
+        if (mjpegImg.src !== lastImgSrc) {
+          lastImgSrc = mjpegImg.src;
+          mjpegTainted = false;
+        }
+        if (mjpegTainted) return false;
+      } else {
+        mjpegTainted = false;
       }
-      gl.viewport(0, 0, canvas.width, canvas.height);
-      gl.bindTexture(gl.TEXTURE_2D, tex);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);
+      const w = mjpegMode ? mjpegImg.naturalWidth : video.videoWidth;
+      const h = mjpegMode ? mjpegImg.naturalHeight : video.videoHeight;
+      if (!w || !h) return false;
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+      try {
+        gl.viewport(0, 0, canvas.width, canvas.height);
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, srcEl);
+      } catch (e) {
+        if (mjpegMode) mjpegTainted = true;
+        return false;
+      }
       gl.uniform1i(uniforms.u_tex, 0);
       gl.uniform2f(uniforms.u_texel, 1 / canvas.width, 1 / canvas.height);
       gl.uniform1f(uniforms.u_sharp, opts.sharpness);
@@ -228,23 +261,42 @@
       gl.uniform1f(uniforms.u_night, opts.night ? 1 : 0);
       gl.uniform1f(uniforms.u_denoise, opts.denoise ? 1 : 0);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-      lastVideoTime = video.currentTime;
+      if (mjpegMode) lastMjpegDrawAt = performance.now();
+      else lastVideoTime = video.currentTime;
       dirty = false;
+      return true;
     }
 
     function renderLoop() {
-      const hasFrame = video.readyState >= 2 && video.videoWidth > 0;
-      const active = useWebGL && needsShader() && hasFrame;
-      canvas.classList.toggle('hidden', !active);
-      video.style.opacity = active ? '0' : '1';
-      video.style.position = active ? 'absolute' : '';
+      const mjpegMode = isMjpegReady();
+      const hasFrame = mjpegMode || isVideoReady();
+      let active = useWebGL && needsShader() && hasFrame && !(mjpegMode && mjpegTainted);
 
       if (active) {
-        if (!document.hidden && (dirty || video.currentTime !== lastVideoTime)) {
-          drawWebGLFrame();
+        const now = performance.now();
+        const shouldDraw = !document.hidden && (
+          dirty || (mjpegMode ? (now - lastMjpegDrawAt >= 40) : (video.currentTime !== lastVideoTime))
+        );
+        if (shouldDraw && !drawWebGLFrame() && mjpegMode && mjpegTainted) {
+          active = false;
         }
-      } else if (!useWebGL) {
-        applyCssFallback();
+      }
+
+      canvas.classList.toggle('hidden', !active);
+      if (mjpegMode) {
+        mjpegImg.style.opacity = active ? '0' : '1';
+        mjpegImg.style.position = active ? 'absolute' : '';
+        if (!active && (!useWebGL || mjpegTainted)) applyCssFallback(mjpegImg);
+        else if (!active) mjpegImg.style.filter = '';
+      } else {
+        video.style.opacity = active ? '0' : '1';
+        video.style.position = active ? 'absolute' : '';
+        if (!useWebGL) applyCssFallback(video);
+        if (mjpegImg) {
+          mjpegImg.style.opacity = '';
+          mjpegImg.style.position = '';
+          mjpegImg.style.filter = '';
+        }
       }
       rafId = requestAnimationFrame(renderLoop);
     }
@@ -323,12 +375,17 @@
       ensureCanvasReady() {
         forceCanvas = true;
         dirty = true;
-        if (useWebGL && video.readyState >= 2 && video.videoWidth > 0) {
-          canvas.classList.remove('hidden');
-          video.style.opacity = '0';
-          video.style.position = 'absolute';
-          drawWebGLFrame();
+        const mjpegMode = isMjpegReady();
+        if (useWebGL && (mjpegMode || isVideoReady())) {
+          if (drawWebGLFrame()) {
+            canvas.classList.remove('hidden');
+            const activeMedia = mjpegMode ? mjpegImg : video;
+            activeMedia.style.opacity = '0';
+            activeMedia.style.position = 'absolute';
+            return true;
+          }
         }
+        return false;
       },
       zoomBy(delta) {
         zoom = clamp(zoom + delta, 1, 6);
@@ -337,9 +394,11 @@
       },
       resetZoom() { zoom = 1; panX = 0; panY = 0; applyTransform(); },
       rotate90() { opts.rotation = ((opts.rotation || 0) + 90) % 360; dirty = true; applyTransform(); return opts.rotation; },
-      /** Retorna o elemento com a imagem atual (canvas WebGL se ativo, senao video). */
+      /** Retorna o elemento com a imagem atual (canvas WebGL se ativo, senao video ou mjpeg). */
       getSourceElement() {
-        return useWebGL && needsShader() && canvas.width > 0 ? canvas : video;
+        const mjpegMode = isMjpegReady();
+        if (useWebGL && needsShader() && !(mjpegMode && mjpegTainted) && canvas.width > 0) return canvas;
+        return mjpegMode ? mjpegImg : video;
       },
       destroy() { cancelAnimationFrame(rafId); }
     };

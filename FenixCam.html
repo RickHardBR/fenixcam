@@ -195,7 +195,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   position: absolute; inset: 0; display: grid; place-items: center;
   transform-origin: 0 0; will-change: transform;
 }
-.viewport video, .viewport canvas {
+.viewport video, .viewport canvas, .viewport img {
   max-width: 100%; max-height: 100%; width: 100%; height: 100%; object-fit: contain; display: block;
 }
 
@@ -570,6 +570,7 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
       <section class="stage" id="stage" aria-label="Video">
         <div class="viewport" id="viewport">
           <video id="videoElement" muted playsinline autoplay></video>
+          <img id="mjpegElement" class="hidden" alt="">
           <canvas id="canvasElement" class="hidden"></canvas>
         </div>
         <div class="overlay overlay-grid hidden" id="ovGrid"></div>
@@ -824,6 +825,16 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
         <h2 class="modal-title" id="configTitle" data-i18n="config.title"></h2>
         <p class="muted" data-i18n="config.subtitle"></p>
       </div>
+      <div class="field"><label for="cfgPreset" data-i18n="config.preset"></label>
+        <select class="form-select" id="cfgPreset">
+          <option value="custom" data-i18n="config.presetCustom">Personalizado</option>
+          <option value="anycubic">Anycubic Kobra (18088/flv)</option>
+          <option value="creality">Creality K1 / K1C / K1 Max / V3 (8080/?action=stream)</option>
+          <option value="klipper">Klipper / Mainsail / Fluidd (/webcam/?action=stream)</option>
+          <option value="octoprint">OctoPrint / Crowsnest (8080/?action=stream)</option>
+          <option value="esp32">ESP32-CAM (81/stream)</option>
+        </select>
+      </div>
       <div class="field"><label for="cfgName" data-i18n="config.name"></label><input class="form-input" id="cfgName" maxlength="40" placeholder="Kobra S1"></div>
       <div class="row">
         <div class="field" style="flex:0 0 110px"><label for="cfgProtocol" data-i18n="config.protocol"></label>
@@ -831,9 +842,18 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
         </div>
         <div class="field"><label for="cfgHost" data-i18n="config.host"></label><input class="form-input" id="cfgHost" placeholder="192.168.1.6" autocomplete="off" spellcheck="false"></div>
       </div>
-      <div class="field"><label for="cfgPath" data-i18n="config.path"></label><input class="form-input" id="cfgPath" placeholder="18088/flv" autocomplete="off" spellcheck="false">
-        <span class="muted" data-i18n="config.pathHint"></span>
+      <div class="row">
+        <div class="field"><label for="cfgPath" data-i18n="config.path"></label><input class="form-input" id="cfgPath" placeholder="18088/flv" autocomplete="off" spellcheck="false"></div>
+        <div class="field" style="flex:0 0 135px"><label for="cfgFormat" data-i18n="config.format"></label>
+          <select class="form-select" id="cfgFormat">
+            <option value="auto" data-i18n="config.formatAuto">Automático</option>
+            <option value="flv">FLV (Anycubic)</option>
+            <option value="mpegts">MPEG-TS</option>
+            <option value="mjpeg">MJPEG (Klipper/Creality)</option>
+          </select>
+        </div>
       </div>
+      <span class="muted" data-i18n="config.pathHint"></span>
       <div class="muted" id="cfgPreview" style="font-family:monospace"></div>
       <div class="warn-box hidden" id="cfgError" role="alert"></div>
       <div class="button-group">
@@ -1100,11 +1120,15 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
       'config.profile': 'Perfil da impressora',
       'config.title': 'Configuração da Câmera',
       'config.subtitle': 'Configure o endereço da impressora na rede local',
+      'config.preset': 'Modelo / Preset',
+      'config.presetCustom': 'Personalizado',
       'config.name': 'Nome da impressora',
       'config.protocol': 'Protocolo',
       'config.host': 'IP ou Domínio',
       'config.path': 'Porta / Caminho',
-      'config.pathHint': 'Anycubic Kobra geralmente usa 18088/flv',
+      'config.format': 'Formato',
+      'config.formatAuto': 'Automático',
+      'config.pathHint': 'Anycubic: 18088/flv • Creality/Klipper: 8080/?action=stream',
       'config.test': 'Testar conexão',
       'config.save': 'Salvar e Conectar',
       'config.new': '+ Novo perfil',
@@ -1142,7 +1166,8 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
       'toast.tlLimit': 'Limite de segurança do timelapse atingido ({n} frames). Clique em ⏱ para exportar.',
       'toast.adminOffline': 'Transmissão do Admin não encontrada. Inicie a live no PC Host primeiro.',
       'toast.copyFail': 'Não foi possível copiar automaticamente.',
-      'toast.safariHost': 'Seu navegador não suporta video.captureStream() para transmitir. Use Chrome, Edge ou Firefox como Host.'
+      'toast.safariHost': 'Seu navegador não suporta video.captureStream() para transmitir. Use Chrome, Edge ou Firefox como Host.',
+      'toast.mjpegNoCors': 'Câmera MJPEG sem cabeçalho CORS: exibição local funciona, mas o navegador bloqueia captura para P2P/filtros WebGL.'
     },
 
     en: {
@@ -1310,11 +1335,15 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
       'config.profile': 'Printer profile',
       'config.title': 'Camera Configuration',
       'config.subtitle': 'Configure your local network printer address',
+      'config.preset': 'Preset / Model',
+      'config.presetCustom': 'Custom',
       'config.name': 'Printer name',
       'config.protocol': 'Protocol',
       'config.host': 'IP or Domain',
       'config.path': 'Port / Path',
-      'config.pathHint': 'Anycubic Kobra typically uses 18088/flv',
+      'config.format': 'Format',
+      'config.formatAuto': 'Auto-detect',
+      'config.pathHint': 'Anycubic: 18088/flv • Creality/Klipper: 8080/?action=stream',
       'config.test': 'Test connection',
       'config.save': 'Save & Connect',
       'config.new': '+ New profile',
@@ -1352,7 +1381,8 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
       'toast.tlLimit': 'Timelapse memory limit reached ({n} frames). Click ⏱ to export.',
       'toast.adminOffline': 'Admin broadcast not found. Start Go Live on the Host PC first.',
       'toast.copyFail': 'Could not copy automatically.',
-      'toast.safariHost': 'Your browser lacks video.captureStream() to broadcast. Use Chrome, Edge or Firefox as Host.'
+      'toast.safariHost': 'Your browser lacks video.captureStream() to broadcast. Use Chrome, Edge or Firefox as Host.',
+      'toast.mjpegNoCors': 'MJPEG camera lacks CORS headers: local viewing works, but browser blocks capture for P2P/WebGL filters.'
     },
 
     es: {
@@ -1412,8 +1442,8 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
       'monitor.active': 'Activo', 'monitor.idleAlert': '¡Sin movimiento por {m} min!', 'monitor.frozenAlert': '¡El video parece congelado!',
       'footer.original': 'Repositorio original', 'footer.by': 'Fenix Cam • Basado en Anycubic-remote-cam-lan',
       'config.profile': 'Perfil', 'config.title': 'Configuración de Cámara', 'config.subtitle': 'Dirección local de la impresora',
-      'config.name': 'Nombre', 'config.protocol': 'Protocolo', 'config.host': 'IP o Dominio',
-      'config.path': 'Puerto / Ruta', 'config.pathHint': 'Anycubic usa 18088/flv', 'config.test': 'Probar',
+      'config.preset': 'Modelo / Preset', 'config.presetCustom': 'Personalizado', 'config.name': 'Nombre', 'config.protocol': 'Protocolo', 'config.host': 'IP o Dominio',
+      'config.path': 'Puerto / Ruta', 'config.format': 'Formato', 'config.formatAuto': 'Automático', 'config.pathHint': 'Anycubic: 18088/flv • Creality/Klipper: 8080/?action=stream', 'config.test': 'Probar',
       'config.save': 'Guardar y Conectar', 'config.new': '+ Nuevo', 'config.default': 'Por defecto',
       'config.delete': 'Eliminar', 'config.cancel': 'Cancelar',
       'shortcuts.title': 'Atajos de Teclado', 'shortcuts.play': 'Reproducir / Pausar',
@@ -1427,7 +1457,8 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
       'toast.testOk': '¡Servidor accesible!', 'toast.testFail': 'No se pudo conectar.',
       'toast.invalidHost': 'IP o dominio inválido.', 'toast.invalidPort': 'Puerto o ruta inválida.',
       'toast.wrongPass': 'Contraseña incorrecta o sala no disponible.', 'toast.roomFull': 'Sala llena.', 'toast.needPass': 'Ingresa la contraseña de la sala.', 'toast.roomTimeout': 'No se pudo conectar: verifica la contraseña o si el directo está activo.', 'toast.tlEmpty': 'No se capturaron cuadros.', 'toast.tlLimit': 'Límite del timelapse alcanzado ({n} cuadros).', 'toast.adminOffline': 'Transmisión del Admin no encontrada.', 'toast.copyFail': 'No se pudo copiar.',
-      'toast.safariHost': 'Este navegador no soporta captureStream(). Usa Chrome, Edge o Firefox.'
+      'toast.safariHost': 'Este navegador no soporta captureStream(). Usa Chrome, Edge o Firefox.',
+      'toast.mjpegNoCors': 'Cámara MJPEG sin CORS: funciona en pantalla local, pero el navegador bloquea captura para P2P/WebGL.'
     },
 
     fr: {
@@ -1487,8 +1518,8 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
       'monitor.active': 'Actif', 'monitor.idleAlert': 'Aucun mouvement depuis {m} min !', 'monitor.frozenAlert': 'Flux vidéo figé !',
       'footer.original': 'Dépôt original', 'footer.by': 'Fenix Cam • Basé sur Anycubic-remote-cam-lan',
       'config.profile': 'Profil', 'config.title': 'Configuration Caméra', 'config.subtitle': 'Adresse locale de l\'imprimante',
-      'config.name': 'Nom', 'config.protocol': 'Protocole', 'config.host': 'IP ou Domaine',
-      'config.path': 'Port / Chemin', 'config.pathHint': 'Anycubic utilise 18088/flv', 'config.test': 'Tester',
+      'config.preset': 'Modèle / Préréglage', 'config.presetCustom': 'Personnalisé', 'config.name': 'Nom', 'config.protocol': 'Protocole', 'config.host': 'IP ou Domaine',
+      'config.path': 'Port / Chemin', 'config.format': 'Format', 'config.formatAuto': 'Automatique', 'config.pathHint': 'Anycubic : 18088/flv • Creality/Klipper : 8080/?action=stream', 'config.test': 'Tester',
       'config.save': 'Enregistrer', 'config.new': '+ Nouveau', 'config.default': 'Par défaut',
       'config.delete': 'Supprimer', 'config.cancel': 'Annuler',
       'shortcuts.title': 'Raccourcis Clavier', 'shortcuts.play': 'Lire / Pause',
@@ -1502,7 +1533,8 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
       'toast.testOk': 'Serveur accessible !', 'toast.testFail': 'Adresse inaccessible.',
       'toast.invalidHost': 'IP ou domaine invalide.', 'toast.invalidPort': 'Port/chemin invalide.',
       'toast.wrongPass': 'Mot de passe incorrect.', 'toast.roomFull': 'Salon plein.', 'toast.needPass': 'Entrez le mot de passe du salon.', 'toast.roomTimeout': 'Connexion impossible : vérifiez le mot de passe ou le direct.', 'toast.tlEmpty': 'Aucune image capturée.', 'toast.tlLimit': 'Limite du timelapse atteinte ({n} images).', 'toast.adminOffline': 'Diffusion Admin introuvable.', 'toast.copyFail': 'Copie impossible.',
-      'toast.safariHost': 'captureStream() non supporté sur ce navigateur.'
+      'toast.safariHost': 'captureStream() non supporté sur ce navigateur.',
+      'toast.mjpegNoCors': 'Caméra MJPEG sans en-tête CORS : affichage local OK, mais capture P2P/WebGL bloquée par le navigateur.'
     },
 
     de: {
@@ -1562,8 +1594,8 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
       'monitor.active': 'Aktiv', 'monitor.idleAlert': 'Seit {m} Min. keine Bewegung!', 'monitor.frozenAlert': 'Kamerabild eingefroren!',
       'footer.original': 'Original-Repo', 'footer.by': 'Fenix Cam • Basiert auf Anycubic-remote-cam-lan',
       'config.profile': 'Profil', 'config.title': 'Kamerakonfiguration', 'config.subtitle': 'Lokale Druckeradresse',
-      'config.name': 'Name', 'config.protocol': 'Protokoll', 'config.host': 'IP oder Domain',
-      'config.path': 'Port / Pfad', 'config.pathHint': 'Anycubic nutzt 18088/flv', 'config.test': 'Testen',
+      'config.preset': 'Modell / Vorlage', 'config.presetCustom': 'Benutzerdefiniert', 'config.name': 'Name', 'config.protocol': 'Protokoll', 'config.host': 'IP oder Domain',
+      'config.path': 'Port / Pfad', 'config.format': 'Format', 'config.formatAuto': 'Automatisch', 'config.pathHint': 'Anycubic: 18088/flv • Creality/Klipper: 8080/?action=stream', 'config.test': 'Testen',
       'config.save': 'Speichern', 'config.new': '+ Neu', 'config.default': 'Standard',
       'config.delete': 'Löschen', 'config.cancel': 'Abbrechen',
       'shortcuts.title': 'Tastenkürzel', 'shortcuts.play': 'Start / Pause',
@@ -1577,7 +1609,8 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
       'toast.testOk': 'Server erreichbar!', 'toast.testFail': 'Nicht erreichbar.',
       'toast.invalidHost': 'Ungültige IP/Domain.', 'toast.invalidPort': 'Ungültiger Port/Pfad.',
       'toast.wrongPass': 'Falsches Passwort.', 'toast.roomFull': 'Raum ist voll.', 'toast.needPass': 'Bitte Raumpasswort eingeben.', 'toast.roomTimeout': 'Verbindung fehlgeschlagen: Passwort oder Stream prüfen.', 'toast.tlEmpty': 'Keine Bilder aufgenommen.', 'toast.tlLimit': 'Zeitraffer-Limit erreicht ({n} Bilder).', 'toast.adminOffline': 'Admin-Stream nicht gefunden.', 'toast.copyFail': 'Kopieren fehlgeschlagen.',
-      'toast.safariHost': 'Browser unterstützt kein captureStream().'
+      'toast.safariHost': 'Browser unterstützt kein captureStream().',
+      'toast.mjpegNoCors': 'MJPEG-Kamera ohne CORS: lokale Anzeige OK, aber Browser blockiert P2P/WebGL-Aufnahme.'
     },
 
     it: {
@@ -1637,8 +1670,8 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
       'monitor.active': 'Attivo', 'monitor.idleAlert': 'Nessun movimento da {m} min!', 'monitor.frozenAlert': 'Video bloccato!',
       'footer.original': 'Repo originale', 'footer.by': 'Fenix Cam • Basato su Anycubic-remote-cam-lan',
       'config.profile': 'Profilo', 'config.title': 'Configurazione', 'config.subtitle': 'Indirizzo locale stampante',
-      'config.name': 'Nome', 'config.protocol': 'Protocollo', 'config.host': 'IP o Dominio',
-      'config.path': 'Porta / Percorso', 'config.pathHint': 'Anycubic usa 18088/flv', 'config.test': 'Testa',
+      'config.preset': 'Modello / Preset', 'config.presetCustom': 'Personalizzato', 'config.name': 'Nome', 'config.protocol': 'Protocollo', 'config.host': 'IP o Dominio',
+      'config.path': 'Porta / Percorso', 'config.format': 'Formato', 'config.formatAuto': 'Automatico', 'config.pathHint': 'Anycubic: 18088/flv • Creality/Klipper: 8080/?action=stream', 'config.test': 'Testa',
       'config.save': 'Salva', 'config.new': '+ Nuovo', 'config.default': 'Predefinito',
       'config.delete': 'Elimina', 'config.cancel': 'Annulla',
       'shortcuts.title': 'Scorciatoie', 'shortcuts.play': 'Play / Pausa',
@@ -1652,7 +1685,8 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
       'toast.testOk': 'Server raggiungibile!', 'toast.testFail': 'Indirizzo non raggiungibile.',
       'toast.invalidHost': 'IP o dominio non valido.', 'toast.invalidPort': 'Porta/percorso non valido.',
       'toast.wrongPass': 'Password errata.', 'toast.roomFull': 'Stanza piena.', 'toast.needPass': 'Inserisci la password della stanza.', 'toast.roomTimeout': 'Impossibile connettersi: verifica password o diretta.', 'toast.tlEmpty': 'Nessun frame catturato.', 'toast.tlLimit': 'Limite timelapse raggiunto ({n} frame).', 'toast.adminOffline': 'Diretta Admin non trovata.', 'toast.copyFail': 'Copia non riuscita.',
-      'toast.safariHost': 'Browser senza captureStream().'
+      'toast.safariHost': 'Browser senza captureStream().',
+      'toast.mjpegNoCors': 'Camera MJPEG senza CORS: visione locale OK, ma cattura P2P/WebGL bloccata dal browser.'
     },
 
     ru: {
@@ -1712,8 +1746,8 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
       'monitor.active': 'Активно', 'monitor.idleAlert': 'Нет движения {m} мин!', 'monitor.frozenAlert': 'Видео зависло!',
       'footer.original': 'Оригинал', 'footer.by': 'Fenix Cam • На базе Anycubic-remote-cam-lan',
       'config.profile': 'Профиль', 'config.title': 'Настройка камеры', 'config.subtitle': 'Локальный адрес принтера',
-      'config.name': 'Имя', 'config.protocol': 'Протокол', 'config.host': 'IP или домен',
-      'config.path': 'Порт / Путь', 'config.pathHint': 'Anycubic: 18088/flv', 'config.test': 'Тест',
+      'config.preset': 'Модель / Пресет', 'config.presetCustom': 'Свой вариант', 'config.name': 'Имя', 'config.protocol': 'Протокол', 'config.host': 'IP или домен',
+      'config.path': 'Порт / Путь', 'config.format': 'Формат', 'config.formatAuto': 'Авто', 'config.pathHint': 'Anycubic: 18088/flv • Creality/Klipper: 8080/?action=stream', 'config.test': 'Тест',
       'config.save': 'Сохранить', 'config.new': '+ Новый', 'config.default': 'Сброс',
       'config.delete': 'Удалить', 'config.cancel': 'Отмена',
       'shortcuts.title': 'Горячие клавиши', 'shortcuts.play': 'Пуск / Пауза',
@@ -1727,7 +1761,8 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
       'toast.testOk': 'Сервер отвечает!', 'toast.testFail': 'Нет ответа.',
       'toast.invalidHost': 'Неверный IP/домен.', 'toast.invalidPort': 'Неверный порт/путь.',
       'toast.wrongPass': 'Неверный пароль.', 'toast.roomFull': 'Комната заполнена.', 'toast.needPass': 'Введите пароль комнаты.', 'toast.roomTimeout': 'Не удалось подключиться: проверьте пароль или эфир.', 'toast.tlEmpty': 'Нет кадров для таймлапса.', 'toast.tlLimit': 'Достигнут лимит кадров ({n}).', 'toast.adminOffline': 'Эфир админа не найден.', 'toast.copyFail': 'Не удалось скопировать.',
-      'toast.safariHost': 'Браузер не поддерживает captureStream().'
+      'toast.safariHost': 'Браузер не поддерживает captureStream().',
+      'toast.mjpegNoCors': 'MJPEG без CORS: просмотр работает, но браузер блокирует захват для P2P и WebGL.'
     },
 
     ja: {
@@ -1787,8 +1822,8 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
       'monitor.active': '稼働中', 'monitor.idleAlert': '{m}分間動きがありません！', 'monitor.frozenAlert': '映像が停止しています！',
       'footer.original': '元リポジトリ', 'footer.by': 'Fenix Cam • Anycubic-remote-cam-lan ベース',
       'config.profile': 'プロファイル', 'config.title': 'カメラ設定', 'config.subtitle': 'ローカルアドレス設定',
-      'config.name': '名前', 'config.protocol': 'プロトコル', 'config.host': 'IP / ドメイン',
-      'config.path': 'ポート / パス', 'config.pathHint': 'Anycubicは 18088/flv', 'config.test': 'テスト',
+      'config.preset': '機種プリセット', 'config.presetCustom': 'カスタム', 'config.name': '名前', 'config.protocol': 'プロトコル', 'config.host': 'IP / ドメイン',
+      'config.path': 'ポート / パス', 'config.format': '形式', 'config.formatAuto': '自動', 'config.pathHint': 'Anycubic: 18088/flv • Creality/Klipper: 8080/?action=stream', 'config.test': 'テスト',
       'config.save': '保存して接続', 'config.new': '+ 新規', 'config.default': '初期値',
       'config.delete': '削除', 'config.cancel': 'キャンセル',
       'shortcuts.title': 'キーボードショートカット', 'shortcuts.play': '再生 / 一時停止',
@@ -1802,7 +1837,8 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
       'toast.testOk': '接続可能です！', 'toast.testFail': '接続できませんでした。',
       'toast.invalidHost': '有効なIP/ドメインを入力してください。', 'toast.invalidPort': 'ポート/パスが無効です。',
       'toast.wrongPass': 'パスワードが違います。', 'toast.roomFull': '満員です。', 'toast.needPass': 'パスワードを入力してください。', 'toast.roomTimeout': '接続できません：パスワードまたは配信を確認してください。', 'toast.tlEmpty': 'フレームがありません。', 'toast.tlLimit': 'タイムラプス上限 ({n}枚) に達しました。', 'toast.adminOffline': '管理者の配信が見つかりません。', 'toast.copyFail': 'コピーできませんでした。',
-      'toast.safariHost': 'このブラウザはcaptureStream()非対応です。'
+      'toast.safariHost': 'このブラウザはcaptureStream()非対応です。',
+      'toast.mjpegNoCors': 'MJPEGにCORSヘッダーがありません：ローカル視聴は可能ですがP2P配信・WebGLは制限されます。'
     },
 
     'zh-CN': {
@@ -1862,8 +1898,8 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
       'monitor.active': '正常', 'monitor.idleAlert': '已静止 {m} 分钟，请检查打印机！', 'monitor.frozenAlert': '视频画面似乎卡住了！',
       'footer.original': '原项目', 'footer.by': 'Fenix Cam • 基于 Anycubic-remote-cam-lan',
       'config.profile': '配置文件', 'config.title': '摄像头配置', 'config.subtitle': '局域网打印机地址',
-      'config.name': '名称', 'config.protocol': '协议', 'config.host': 'IP 或域名',
-      'config.path': '端口 / 路径', 'config.pathHint': 'Anycubic 默认为 18088/flv', 'config.test': '测试连接',
+      'config.preset': '机型预设', 'config.presetCustom': '自定义', 'config.name': '名称', 'config.protocol': '协议', 'config.host': 'IP 或域名',
+      'config.path': '端口 / 路径', 'config.format': '格式', 'config.formatAuto': '自动检测', 'config.pathHint': 'Anycubic: 18088/flv • Creality/Klipper: 8080/?action=stream', 'config.test': '测试连接',
       'config.save': '保存并连接', 'config.new': '+ 新建', 'config.default': '默认',
       'config.delete': '删除', 'config.cancel': '取消',
       'shortcuts.title': '键盘快捷键', 'shortcuts.play': '播放 / 暂停',
@@ -1877,7 +1913,8 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
       'toast.testOk': '服务器有响应！', 'toast.testFail': '无法连接该地址。',
       'toast.invalidHost': '请输入有效的 IP 或域名。', 'toast.invalidPort': '端口或路径无效。',
       'toast.wrongPass': '密码错误或房间不可用。', 'toast.roomFull': '房间人数已满。', 'toast.needPass': '请输入房间密码。', 'toast.roomTimeout': '无法连接：请检查密码或直播是否开启。', 'toast.tlEmpty': '未捕获到延时摄影画面。', 'toast.tlLimit': '已达到延时摄影帧数上限 ({n})。', 'toast.adminOffline': '未找到管理员直播，请先在主机开启。', 'toast.copyFail': '无法自动复制。',
-      'toast.safariHost': '此浏览器不支持 captureStream() 推流。'
+      'toast.safariHost': '此浏览器不支持 captureStream() 推流。',
+      'toast.mjpegNoCors': 'MJPEG 摄像头缺少 CORS 响应头：本地可看，但浏览器限制 P2P 直播与 WebGL 滤镜。'
     },
 
     ko: {
@@ -1937,8 +1974,8 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
       'monitor.active': '활성', 'monitor.idleAlert': '{m}분 동안 움직임이 없습니다!', 'monitor.frozenAlert': '영상이 멈춘 것 같습니다!',
       'footer.original': '원본 저장소', 'footer.by': 'Fenix Cam • Anycubic-remote-cam-lan 기반',
       'config.profile': '프로필', 'config.title': '카메라 설정', 'config.subtitle': '로컬 프린터 주소',
-      'config.name': '이름', 'config.protocol': '프로토콜', 'config.host': 'IP 또는 도메인',
-      'config.path': '포트 / 경로', 'config.pathHint': 'Anycubic은 18088/flv 사용', 'config.test': '테스트',
+      'config.preset': '프린터 프리셋', 'config.presetCustom': '사용자 지정', 'config.name': '이름', 'config.protocol': '프로토콜', 'config.host': 'IP 또는 도메인',
+      'config.path': '포트 / 경로', 'config.format': '포맷', 'config.formatAuto': '자동 감지', 'config.pathHint': 'Anycubic: 18088/flv • Creality/Klipper: 8080/?action=stream', 'config.test': '테스트',
       'config.save': '저장 및 연결', 'config.new': '+ 새 프로필', 'config.default': '기본값',
       'config.delete': '삭제', 'config.cancel': '취소',
       'shortcuts.title': '키보드 단축키', 'shortcuts.play': '재생 / 일시정지',
@@ -1952,7 +1989,8 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
       'toast.testOk': '서버 응답 확인!', 'toast.testFail': '연결할 수 없습니다.',
       'toast.invalidHost': '유효한 IP/도메인을 입력하세요.', 'toast.invalidPort': '잘못된 포트/경로.',
       'toast.wrongPass': '비밀번호 오류 또는 방 없음.', 'toast.roomFull': '방이 가득 찼습니다.', 'toast.needPass': '방 비밀번호를 입력하세요.', 'toast.roomTimeout': '연결할 수 없습니다: 비밀번호 또는 방송 상태를 확인하세요.', 'toast.tlEmpty': '캡처된 프레임이 없습니다.', 'toast.tlLimit': '타임랩스 최대 프레임({n})에 도달했습니다.', 'toast.adminOffline': '관리자 방송을 찾을 수 없습니다.', 'toast.copyFail': '복사에 실패했습니다.',
-      'toast.safariHost': '이 브라우저는 captureStream()을 지원하지 않습니다.'
+      'toast.safariHost': '이 브라우저는 captureStream()을 지원하지 않습니다.',
+      'toast.mjpegNoCors': 'MJPEG 카메라에 CORS 헤더가 없습니다: 로컬 시청은 가능하지만 P2P/WebGL 캡처가 차단됩니다.'
     }
   };
 
@@ -2065,6 +2103,16 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
   /** Detecta bloqueio de conteudo misto (pagina HTTPS tentando HTTP/WS). */
   function isMixedContent(pageProtocol, streamUrl) {
     return pageProtocol === 'https:' && /^(http|ws):\/\//i.test(String(streamUrl || ''));
+  }
+
+  /** Detecta o formato do stream pela URL ou opcao explicita ('auto'|'flv'|'mpegts'|'mjpeg'). */
+  function detectStreamFormat(url, explicitFormat) {
+    const fmt = String(explicitFormat || 'auto').toLowerCase();
+    if (fmt === 'mjpeg' || fmt === 'mpegts' || fmt === 'flv') return fmt;
+    const u = String(url || '');
+    if (/action=stream|mjpeg|mjpg|\/stream(\?|$)|:81\/|webcam\d*\/?\?|crowsnest/i.test(u)) return 'mjpeg';
+    if (/\.ts(\?|$)|\/ts(\?|$)|mpegts/i.test(u)) return 'mpegts';
+    return 'flv';
   }
 
   function clamp(v, min, max) { return Math.min(max, Math.max(min, v)); }
@@ -2212,7 +2260,7 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
   }
 
   RC.utils = {
-    buildUrl, isValidHost, isValidPortPath, isMixedContent, clamp, formatDuration, randomId,
+    buildUrl, isValidHost, isValidPortPath, isMixedContent, detectStreamFormat, clamp, formatDuration, randomId,
     colorFromString, sanitizeText, store, createRateLimiter, createEmitter, downloadBlob,
     timestampForFile, toast, beep, copyText
   };
@@ -2389,12 +2437,14 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
    * Cria o controlador do player.
    * eventos: state(state, info), stats(obj), log(msg, type), frame()
    */
-  function createPlayer(video) {
-    const { createEmitter, isMixedContent } = RC.utils;
+  function createPlayer(video, mjpegImg) {
+    const { createEmitter, isMixedContent, detectStreamFormat } = RC.utils;
     const events = createEmitter();
 
     let player = null;
     let url = '';
+    let formatOpt = 'auto';
+    let activeFormat = 'flv'; // flv | mpegts | mjpeg
     let mode = 'idle'; // idle | url | stream
     let state = 'idle';
     let engine = 'mpegts'; // mpegts | flv
@@ -2410,6 +2460,10 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
     let speed = 0;
     let gotBytes = false;
     let userPaused = false;
+    let mjpegActive = false;
+    let mjpegTryCors = false;
+    let mjpegCorsOk = false;
+    let mjpegPaused = false;
 
     const log = (msg, type = 'info') => events.emit('log', msg, type);
 
@@ -2454,6 +2508,18 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
       }
     }
 
+    function clearMjpeg() {
+      mjpegActive = false;
+      mjpegPaused = false;
+      mjpegCorsOk = false;
+      if (!mjpegImg) return;
+      mjpegImg.onload = null;
+      mjpegImg.onerror = null;
+      mjpegImg.removeAttribute('crossorigin');
+      mjpegImg.removeAttribute('src');
+      mjpegImg.classList.add('hidden');
+    }
+
     function resetVideo() {
       try { video.pause(); } catch (e) { /* ignora */ }
       video.removeAttribute('src');
@@ -2464,12 +2530,13 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
       if (mode !== 'url') return;
       clearTimers();
       // Alterna para flv.js como fallback se for stream FLV e falhou com mpegts
-      if (detectType(url) === 'flv' && getLib('flv') && getLib('flv').isSupported()) {
+      if (activeFormat === 'flv' && detectType(url) === 'flv' && getLib('flv') && getLib('flv').isSupported()) {
         engine = engine === 'mpegts' ? 'flv' : (getLib('mpegts') ? 'mpegts' : 'flv');
       }
       const delay = BACKOFF[Math.min(attempt, BACKOFF.length - 1)];
       attempt += 1;
-      log(`Reconnecting in ${delay}s (${reason}) [engine=${engine}]`, 'warn');
+      const engineLabel = activeFormat === 'mjpeg' ? 'mjpeg' : engine;
+      log(`Reconnecting in ${delay}s (${reason}) [engine=${engineLabel}]`, 'warn');
       setState('reconnecting', { seconds: delay, reason, code: lastError && lastError.code, detail: lastError && lastError.detail, force: true });
       reconnectTimer = setTimeout(() => connect(), delay * 1000);
     }
@@ -2477,29 +2544,95 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
     function fail(code, detail) {
       lastError = { code, detail };
       log(`Error [${code}] ${detail || ''}`.trim(), 'error');
+      clearMjpeg();
       destroyLib();
       setState('error', { code, detail, force: true });
       scheduleReconnect(code);
     }
 
-    function connect() {
+    function connectMjpeg(tryCors) {
+      if (!mjpegImg) {
+        fail('unsupported', 'MJPEG element missing');
+        return;
+      }
       clearTimers();
       destroyLib();
       resetVideo();
+      video.classList.add('hidden');
+      mjpegImg.classList.remove('hidden');
+      mjpegActive = true;
+      mjpegTryCors = !!tryCors;
+      mjpegCorsOk = false;
+      mjpegPaused = false;
+      userPaused = false;
+      mjpegImg.onload = null;
+      mjpegImg.onerror = null;
+      mjpegImg.removeAttribute('src');
+      if (tryCors) mjpegImg.crossOrigin = 'anonymous';
+      else mjpegImg.removeAttribute('crossorigin');
 
-      if (!isSupported()) {
-        mode = 'idle';
-        setState('error', { code: 'unsupported', force: true });
-        log('Browser does not support MSE live playback', 'error');
-        return;
-      }
+      setState('connecting', { force: true });
+      log(`Connecting to ${url} (mjpeg${tryCors ? ', cors' : ', no-cors'})`);
+
+      mjpegImg.onload = () => {
+        if (!mjpegActive || mode !== 'url' || activeFormat !== 'mjpeg') return;
+        clearTimeout(connectTimer);
+        attempt = 0;
+        mjpegCorsOk = mjpegTryCors;
+        if (!playingSince) playingSince = Date.now();
+        lastFrameAt = performance.now();
+        setState('playing');
+        log(`MJPEG active: ${mjpegImg.naturalWidth}x${mjpegImg.naturalHeight}${mjpegCorsOk ? '' : ' (no-CORS)'}`, mjpegCorsOk ? 'success' : 'warn');
+      };
+
+      mjpegImg.onerror = () => {
+        if (!mjpegActive || mode !== 'url' || activeFormat !== 'mjpeg') return;
+        if (mjpegTryCors) {
+          log('MJPEG CORS rejected; falling back to standard view', 'warn');
+          clearTimeout(connectTimer);
+          connectMjpeg(false);
+          return;
+        }
+        fail('network', 'MJPEG stream unreachable');
+      };
+
+      connectTimer = setTimeout(() => {
+        if (state === 'connecting' && mjpegActive) {
+          fail('timeout', `No MJPEG frame after ${CONNECT_TIMEOUT_MS / 1000}s`);
+        }
+      }, CONNECT_TIMEOUT_MS);
+
+      const sep = url.includes('?') ? '&' : '?';
+      mjpegImg.src = `${url}${sep}_t=${Date.now()}`;
+    }
+
+    function connect() {
+      clearTimers();
+      clearMjpeg();
+      destroyLib();
+      resetVideo();
+
       if (isMixedContent(root.location && root.location.protocol, url)) {
         setState('error', { code: 'mixed', force: true });
         log('Mixed content blocked: page is HTTPS but stream is HTTP', 'error');
         return; // nao adianta reconectar
       }
 
-      const type = detectType(url);
+      activeFormat = detectStreamFormat ? detectStreamFormat(url, formatOpt) : detectType(url);
+      if (activeFormat === 'mjpeg') {
+        connectMjpeg(true);
+        return;
+      }
+
+      video.classList.remove('hidden');
+      if (!isSupported()) {
+        mode = 'idle';
+        setState('error', { code: 'unsupported', force: true });
+        log('Browser does not support MSE live playback', 'error');
+        return;
+      }
+
+      const type = activeFormat === 'mpegts' ? 'mpegts' : 'flv';
       if (type === 'mpegts' || !getLib('flv')) engine = 'mpegts';
       else if (!getLib('mpegts')) engine = 'flv';
       const lib = getLib(engine);
@@ -2623,6 +2756,19 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
     const statsTimer = setInterval(() => {
       fps = frameCount;
       frameCount = 0;
+      if (mode === 'url' && activeFormat === 'mjpeg') {
+        events.emit('stats', {
+          fps: null,
+          width: mjpegImg ? mjpegImg.naturalWidth : 0,
+          height: mjpegImg ? mjpegImg.naturalHeight : 0,
+          speed: 0,
+          buffer: null,
+          dropped: null,
+          total: null,
+          uptime: playingSince && state !== 'error' && state !== 'paused' ? (Date.now() - playingSince) / 1000 : 0
+        });
+        return;
+      }
       const q = video.getVideoPlaybackQuality ? video.getVideoPlaybackQuality() : null;
       let buffer = null;
       if (video.buffered && video.buffered.length) {
@@ -2639,7 +2785,7 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
         uptime: playingSince && state !== 'error' ? (Date.now() - playingSince) / 1000 : 0
       });
 
-      // Watchdog: stream travado sem erro (somente no modo LAN; WebRTC pausa/retoma sozinho)
+      // Watchdog: stream travado sem erro (somente no modo LAN FLV/TS; WebRTC pausa/retoma sozinho)
       const timeoutMs = mode === 'stream' ? 20000 : FREEZE_TIMEOUT_MS;
       const stalled = (state === 'playing' || state === 'buffering') && !video.paused &&
         performance.now() - lastFrameAt > timeoutMs;
@@ -2653,7 +2799,7 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
 
     // Ao voltar para a aba, salta para o "ao vivo"
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState !== 'visible' || mode !== 'url') return;
+      if (document.visibilityState !== 'visible' || mode !== 'url' || activeFormat === 'mjpeg') return;
       if (video.buffered && video.buffered.length) {
         const end = video.buffered.end(video.buffered.length - 1);
         if (end - video.currentTime > 2) {
@@ -2669,9 +2815,13 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
       get state() { return state; },
       get url() { return url; },
       get mode() { return mode; },
+      get format() { return mode === 'stream' ? 'webrtc' : activeFormat; },
+      get isMjpeg() { return mode === 'url' && activeFormat === 'mjpeg'; },
+      get mjpegCorsOk() { return mjpegCorsOk; },
       isSupported,
-      start(newUrl) {
+      start(newUrl, fmt = 'auto') {
         url = newUrl;
+        formatOpt = fmt || 'auto';
         mode = 'url';
         attempt = 0;
         playingSince = 0;
@@ -2684,7 +2834,10 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
       /** Modo espectador: recebe MediaStream via WebRTC */
       setStream(stream) {
         clearTimers();
+        clearMjpeg();
         destroyLib();
+        video.classList.remove('hidden');
+        activeFormat = 'webrtc';
         mode = 'stream';
         userPaused = false;
         playingSince = 0;
@@ -2694,20 +2847,38 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
       },
       stop() {
         clearTimers();
+        clearMjpeg();
         destroyLib();
         resetVideo();
+        video.classList.remove('hidden');
+        activeFormat = 'flv';
         mode = 'idle';
         setState('idle', { force: true });
       },
       destroy() {
         clearInterval(statsTimer);
         clearTimers();
+        clearMjpeg();
         destroyLib();
         resetVideo();
+        video.classList.remove('hidden');
         mode = 'idle';
         setState('idle', { force: true });
       },
       togglePause() {
+        if (mode === 'url' && activeFormat === 'mjpeg') {
+          if (mjpegPaused) {
+            connectMjpeg(true);
+            return false;
+          }
+          clearTimers();
+          clearMjpeg();
+          mjpegPaused = true;
+          if (mjpegImg) mjpegImg.classList.remove('hidden');
+          video.classList.add('hidden');
+          setState('paused');
+          return true;
+        }
         if (video.paused) {
           userPaused = false;
           if (mode === 'url' && video.buffered.length) {
@@ -2720,7 +2891,7 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
         video.pause();
         return true;
       },
-      get paused() { return video.paused; }
+      get paused() { return mode === 'url' && activeFormat === 'mjpeg' ? mjpegPaused : video.paused; }
     };
   }
 
@@ -2822,7 +2993,7 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
     }
   `;
 
-  function createRenderer(stage, viewport, video, canvas) {
+  function createRenderer(stage, viewport, video, canvas, mjpegImg) {
     const { clamp, createEmitter } = RC.utils;
     const events = createEmitter();
     let opts = { ...DEFAULTS };
@@ -2835,6 +3006,9 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
     let forceCanvas = false;
     let dirty = true;
     let lastVideoTime = -1;
+    let lastImgSrc = '';
+    let lastMjpegDrawAt = 0;
+    let mjpegTainted = false;
 
     // Zoom & pan
     let zoom = 1;
@@ -2934,21 +3108,51 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
       events.emit('zoom', zoom);
     }
 
-    function applyCssFallback() {
+    function isMjpegReady() {
+      return !!(mjpegImg && !mjpegImg.classList.contains('hidden') && mjpegImg.complete && mjpegImg.naturalWidth > 0);
+    }
+
+    function isVideoReady() {
+      return !!(video && !video.classList.contains('hidden') && video.readyState >= 2 && video.videoWidth > 0);
+    }
+
+    function applyCssFallback(target) {
+      const el = target || (isMjpegReady() ? mjpegImg : video);
+      if (!el) return;
       const b = 1 + opts.brightness + (opts.night ? 0.25 : 0);
       const c = opts.contrast * (opts.night ? 1.15 : 1);
-      video.style.filter = `brightness(${b}) contrast(${c}) saturate(${opts.saturation}) hue-rotate(${opts.hue}deg)`;
+      el.style.filter = `brightness(${b}) contrast(${c}) saturate(${opts.saturation}) hue-rotate(${opts.hue}deg)`;
     }
 
     function drawWebGLFrame() {
-      if (!gl || !video || video.readyState < 2 || video.videoWidth <= 0) return;
-      if (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight) {
-        canvas.width = video.videoWidth;
-        canvas.height = video.videoHeight;
+      if (!gl) return false;
+      const mjpegMode = isMjpegReady();
+      const srcEl = mjpegMode ? mjpegImg : (isVideoReady() ? video : null);
+      if (!srcEl) return false;
+      if (mjpegMode) {
+        if (mjpegImg.src !== lastImgSrc) {
+          lastImgSrc = mjpegImg.src;
+          mjpegTainted = false;
+        }
+        if (mjpegTainted) return false;
+      } else {
+        mjpegTainted = false;
       }
-      gl.viewport(0, 0, canvas.width, canvas.height);
-      gl.bindTexture(gl.TEXTURE_2D, tex);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);
+      const w = mjpegMode ? mjpegImg.naturalWidth : video.videoWidth;
+      const h = mjpegMode ? mjpegImg.naturalHeight : video.videoHeight;
+      if (!w || !h) return false;
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+      try {
+        gl.viewport(0, 0, canvas.width, canvas.height);
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, srcEl);
+      } catch (e) {
+        if (mjpegMode) mjpegTainted = true;
+        return false;
+      }
       gl.uniform1i(uniforms.u_tex, 0);
       gl.uniform2f(uniforms.u_texel, 1 / canvas.width, 1 / canvas.height);
       gl.uniform1f(uniforms.u_sharp, opts.sharpness);
@@ -2960,23 +3164,42 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
       gl.uniform1f(uniforms.u_night, opts.night ? 1 : 0);
       gl.uniform1f(uniforms.u_denoise, opts.denoise ? 1 : 0);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-      lastVideoTime = video.currentTime;
+      if (mjpegMode) lastMjpegDrawAt = performance.now();
+      else lastVideoTime = video.currentTime;
       dirty = false;
+      return true;
     }
 
     function renderLoop() {
-      const hasFrame = video.readyState >= 2 && video.videoWidth > 0;
-      const active = useWebGL && needsShader() && hasFrame;
-      canvas.classList.toggle('hidden', !active);
-      video.style.opacity = active ? '0' : '1';
-      video.style.position = active ? 'absolute' : '';
+      const mjpegMode = isMjpegReady();
+      const hasFrame = mjpegMode || isVideoReady();
+      let active = useWebGL && needsShader() && hasFrame && !(mjpegMode && mjpegTainted);
 
       if (active) {
-        if (!document.hidden && (dirty || video.currentTime !== lastVideoTime)) {
-          drawWebGLFrame();
+        const now = performance.now();
+        const shouldDraw = !document.hidden && (
+          dirty || (mjpegMode ? (now - lastMjpegDrawAt >= 40) : (video.currentTime !== lastVideoTime))
+        );
+        if (shouldDraw && !drawWebGLFrame() && mjpegMode && mjpegTainted) {
+          active = false;
         }
-      } else if (!useWebGL) {
-        applyCssFallback();
+      }
+
+      canvas.classList.toggle('hidden', !active);
+      if (mjpegMode) {
+        mjpegImg.style.opacity = active ? '0' : '1';
+        mjpegImg.style.position = active ? 'absolute' : '';
+        if (!active && (!useWebGL || mjpegTainted)) applyCssFallback(mjpegImg);
+        else if (!active) mjpegImg.style.filter = '';
+      } else {
+        video.style.opacity = active ? '0' : '1';
+        video.style.position = active ? 'absolute' : '';
+        if (!useWebGL) applyCssFallback(video);
+        if (mjpegImg) {
+          mjpegImg.style.opacity = '';
+          mjpegImg.style.position = '';
+          mjpegImg.style.filter = '';
+        }
       }
       rafId = requestAnimationFrame(renderLoop);
     }
@@ -3055,12 +3278,17 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
       ensureCanvasReady() {
         forceCanvas = true;
         dirty = true;
-        if (useWebGL && video.readyState >= 2 && video.videoWidth > 0) {
-          canvas.classList.remove('hidden');
-          video.style.opacity = '0';
-          video.style.position = 'absolute';
-          drawWebGLFrame();
+        const mjpegMode = isMjpegReady();
+        if (useWebGL && (mjpegMode || isVideoReady())) {
+          if (drawWebGLFrame()) {
+            canvas.classList.remove('hidden');
+            const activeMedia = mjpegMode ? mjpegImg : video;
+            activeMedia.style.opacity = '0';
+            activeMedia.style.position = 'absolute';
+            return true;
+          }
         }
+        return false;
       },
       zoomBy(delta) {
         zoom = clamp(zoom + delta, 1, 6);
@@ -3069,9 +3297,11 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
       },
       resetZoom() { zoom = 1; panX = 0; panY = 0; applyTransform(); },
       rotate90() { opts.rotation = ((opts.rotation || 0) + 90) % 360; dirty = true; applyTransform(); return opts.rotation; },
-      /** Retorna o elemento com a imagem atual (canvas WebGL se ativo, senao video). */
+      /** Retorna o elemento com a imagem atual (canvas WebGL se ativo, senao video ou mjpeg). */
       getSourceElement() {
-        return useWebGL && needsShader() && canvas.width > 0 ? canvas : video;
+        const mjpegMode = isMjpegReady();
+        if (useWebGL && needsShader() && !(mjpegMode && mjpegTainted) && canvas.width > 0) return canvas;
+        return mjpegMode ? mjpegImg : video;
       },
       destroy() { cancelAnimationFrame(rafId); }
     };
@@ -3115,33 +3345,41 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
 
     function drawFrameToCanvas(targetCanvas, withTimestamp) {
       const src = renderer.getSourceElement();
-      const w = src.videoWidth || src.width;
-      const h = src.videoHeight || src.height;
+      const w = src.videoWidth || src.naturalWidth || src.width;
+      const h = src.videoHeight || src.naturalHeight || src.height;
       if (!w || !h) return false;
       targetCanvas.width = w;
       targetCanvas.height = h;
       const ctx = targetCanvas.getContext('2d');
-      ctx.drawImage(src, 0, 0, w, h);
-      if (withTimestamp) {
-        const text = new Date().toLocaleString();
-        ctx.font = `600 ${Math.max(14, Math.round(h / 36))}px Inter, sans-serif`;
-        const pad = 10;
-        const m = ctx.measureText(text);
-        ctx.fillStyle = 'rgba(0,0,0,0.55)';
-        ctx.fillRect(w - m.width - pad * 3, h - 36 - pad, m.width + pad * 2, 30);
-        ctx.fillStyle = '#fff';
-        ctx.fillText(text, w - m.width - pad * 2, h - 15 - pad);
+      try {
+        ctx.drawImage(src, 0, 0, w, h);
+        if (withTimestamp) {
+          const text = new Date().toLocaleString();
+          ctx.font = `600 ${Math.max(14, Math.round(h / 36))}px Inter, sans-serif`;
+          const pad = 10;
+          const m = ctx.measureText(text);
+          ctx.fillStyle = 'rgba(0,0,0,0.55)';
+          ctx.fillRect(w - m.width - pad * 3, h - 36 - pad, m.width + pad * 2, 30);
+          ctx.fillStyle = '#fff';
+          ctx.fillText(text, w - m.width - pad * 2, h - 15 - pad);
+        }
+        return true;
+      } catch (e) {
+        return false;
       }
-      return true;
     }
 
     function snapshot() {
       const c = document.createElement('canvas');
       if (!drawFrameToCanvas(c, true)) return false;
-      c.toBlob((blob) => {
-        if (blob) downloadBlob(blob, `fenixcam-${timestampForFile()}.png`);
-      }, 'image/png');
-      return true;
+      try {
+        c.toBlob((blob) => {
+          if (blob) downloadBlob(blob, `fenixcam-${timestampForFile()}.png`);
+        }, 'image/png');
+        return true;
+      } catch (e) {
+        return 'tainted';
+      }
     }
 
     function toggleRecord() {
@@ -3149,8 +3387,12 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
         recorder.stop();
         return false;
       }
-      const src = renderer.getSourceElement();
-      if (!src.captureStream) return null;
+      let src = renderer.getSourceElement();
+      if (src && src.tagName === 'IMG') {
+        if (renderer.ensureCanvasReady && !renderer.ensureCanvasReady()) return 'tainted';
+        src = renderer.getSourceElement();
+      }
+      if (!src || !src.captureStream) return null;
       const stream = src.captureStream(30);
       recStream = stream;
       const mime = pickMimeType();
@@ -3187,8 +3429,8 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
         return;
       }
       const src = renderer.getSourceElement();
-      const w = src.videoWidth || src.width;
-      const h = src.videoHeight || src.height;
+      const w = src.videoWidth || src.naturalWidth || src.width;
+      const h = src.videoHeight || src.naturalHeight || src.height;
       if (!w || !h) return;
       if (!tlCanvas) {
         tlCanvas = document.createElement('canvas');
@@ -3196,13 +3438,15 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
       }
       tlCanvas.width = w;
       tlCanvas.height = h;
-      tlCtx.drawImage(src, 0, 0, w, h);
-      tlCanvas.toBlob((b) => {
-        if (b) {
-          tlFrames.push(b);
-          events.emit('timelapse', { active: true, count: tlFrames.length });
-        }
-      }, 'image/jpeg', 0.88);
+      try {
+        tlCtx.drawImage(src, 0, 0, w, h);
+        tlCanvas.toBlob((b) => {
+          if (b) {
+            tlFrames.push(b);
+            events.emit('timelapse', { active: true, count: tlFrames.length });
+          }
+        }, 'image/jpeg', 0.88);
+      } catch (e) { /* MJPEG sem CORS */ }
     }
 
     async function exportTimelapse(fps) {
@@ -3286,7 +3530,7 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
   'use strict';
   const RC = (root.RC = root.RC || {});
 
-  function createMonitor(video, sparkCanvas) {
+  function createMonitor(video, sparkCanvas, mjpegImg) {
     const { createEmitter, beep } = RC.utils;
     const events = createEmitter();
 
@@ -3347,9 +3591,17 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
 
     const tickTimer = setInterval(() => {
       if (!enabled && !sparkVisible) return;
-      if (video.readyState < 2 || video.paused || video.videoWidth === 0) return;
-      sCtx.drawImage(video, 0, 0, 64, 36);
-      const data = sCtx.getImageData(0, 0, 64, 36).data;
+      const useImg = !!(mjpegImg && !mjpegImg.classList.contains('hidden') && mjpegImg.complete && mjpegImg.naturalWidth > 0);
+      const src = useImg ? mjpegImg : video;
+      const ready = useImg ? (mjpegImg.naturalWidth > 0) : (video.readyState >= 2 && !video.paused && video.videoWidth > 0);
+      if (!ready) return;
+      let data;
+      try {
+        sCtx.drawImage(src, 0, 0, 64, 36);
+        data = sCtx.getImageData(0, 0, 64, 36).data;
+      } catch (e) {
+        return; // MJPEG sem CORS impede getImageData
+      }
       const curLuma = useA ? lumaA : lumaB;
       const prevLuma = useA ? lumaB : lumaA;
       let diffSum = 0;
@@ -3642,14 +3894,23 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
 
     async function startHost(opts) {
       await stop();
-      const src = opts.processed ? renderer.getSourceElement() : video;
-      if (!src || !src.captureStream) {
-        throw new Error('NO_CAPTURE_STREAM');
+      const baseMedia = renderer.getSourceElement ? renderer.getSourceElement() : video;
+      const isMjpeg = !!(baseMedia && baseMedia.tagName === 'IMG');
+      const wantProcessed = !!opts.processed || isMjpeg;
+      if (wantProcessed) {
+        if (renderer.ensureCanvasReady) {
+          const ok = renderer.ensureCanvasReady();
+          if (isMjpeg && !ok) throw new Error('MJPEG_NO_CORS');
+        } else if (renderer.setForceCanvas) {
+          renderer.setForceCanvas(true);
+        }
       }
-      hostUsesProcessed = !!opts.processed;
-      if (opts.processed && renderer.ensureCanvasReady) renderer.ensureCanvasReady();
-      else if (opts.processed) renderer.setForceCanvas(true);
-      const stream = (opts.processed ? renderer.getSourceElement() : video).captureStream(25);
+      const src = wantProcessed ? renderer.getSourceElement() : video;
+      if (!src || !src.captureStream) {
+        throw new Error(isMjpeg ? 'MJPEG_NO_CORS' : 'NO_CAPTURE_STREAM');
+      }
+      hostUsesProcessed = wantProcessed;
+      const stream = src.captureStream(25);
       activeStream = stream;
 
       const trystero = await loadTrystero();
@@ -3913,13 +4174,14 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
 
   // Instancias principais
   const video = $('videoElement');
+  const mjpegImg = $('mjpegElement');
   const canvas = $('canvasElement');
   const stage = $('stage');
   const viewport = $('viewport');
-  const player = RC.createPlayer(video);
-  const renderer = RC.createRenderer(stage, viewport, video, canvas);
+  const player = RC.createPlayer(video, mjpegImg);
+  const renderer = RC.createRenderer(stage, viewport, video, canvas, mjpegImg);
   const capture = RC.createCapture(video, renderer);
-  const monitor = RC.createMonitor(video, $('monSpark'));
+  const monitor = RC.createMonitor(video, $('monSpark'), mjpegImg);
   const share = RC.createShare(video, renderer);
 
   $('rendererInfo').textContent = renderer.backend;
@@ -3937,7 +4199,14 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
   player.on('log', addLog);
 
   // ---------- Perfis de impressora + migracao do formato legado ----------
-  const DEFAULT_PROFILE = { id: 'default', name: 'Anycubic LAN', protocol: 'http', host: '192.168.1.6', path: '18088/flv' };
+  const DEFAULT_PROFILE = { id: 'default', name: 'Anycubic LAN', protocol: 'http', host: '192.168.1.6', path: '18088/flv', format: 'auto' };
+  const PRESETS = {
+    anycubic: { name: 'Anycubic Kobra', protocol: 'http', path: '18088/flv', format: 'flv' },
+    creality: { name: 'Creality K1 / V3', protocol: 'http', path: '8080/?action=stream', format: 'mjpeg' },
+    klipper: { name: 'Klipper / Mainsail', protocol: 'http', path: 'webcam/?action=stream', format: 'mjpeg' },
+    octoprint: { name: 'OctoPrint / Crowsnest', protocol: 'http', path: '8080/?action=stream', format: 'mjpeg' },
+    esp32: { name: 'ESP32-CAM', protocol: 'http', path: '81/stream', format: 'mjpeg' }
+  };
   function loadProfiles() {
     let list = store.get('profiles', null);
     if (!Array.isArray(list) || !list.length) {
@@ -3988,7 +4257,7 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
     const url = buildUrl(p.protocol, p.host, p.path);
     $('urlStatus').textContent = url;
     markStep(4, 'active');
-    player.start(url);
+    player.start(url, p.format || 'auto');
   }
 
   $('profileSelect').addEventListener('change', (e) => {
@@ -4074,7 +4343,8 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
       txt.textContent = t(key);
       txt.classList.add('warning');
       // Nao cobre a tela com loading durante micro-buffering se ja ha imagem
-      const hasVideo = video.readyState >= 2 && video.videoWidth > 0;
+      const hasVideo = (video.readyState >= 2 && video.videoWidth > 0) ||
+        (mjpegImg && !mjpegImg.classList.contains('hidden') && mjpegImg.complete && mjpegImg.naturalWidth > 0);
       loading.classList.toggle('hidden', st === 'buffering' && hasVideo);
       ltxt.textContent = t(key);
       if (st === 'connecting' && !isViewer) stopOverlayBtn.classList.remove('hidden');
@@ -4199,11 +4469,14 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
     } catch (e) { toast(e.message, 'warn'); }
   });
   $('snapshotBtn').addEventListener('click', () => {
-    if (capture.snapshot()) toast(t('toast.snapshot'), 'success');
+    const res = capture.snapshot();
+    if (res === 'tainted') toast(t('toast.mjpegNoCors'), 'warn', 6000);
+    else if (res) toast(t('toast.snapshot'), 'success');
   });
   $('recordBtn').addEventListener('click', () => {
     const res = capture.toggleRecord();
-    if (res === null) toast(t('toast.safariHost'), 'warn');
+    if (res === 'tainted') toast(t('toast.mjpegNoCors'), 'warn', 6000);
+    else if (res === null) toast(t('toast.safariHost'), 'warn');
     else if (res === true) toast(t('toast.recStart'));
     else if (res === false) toast(t('toast.recStop'), 'success');
   });
@@ -4683,7 +4956,12 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
       });
       $('goLiveBtn').textContent = t('share.stopLive');
     } catch (e) {
-      toast(e.message === 'NO_CAPTURE_STREAM' ? t('toast.safariHost') : e.message, 'error', 6000);
+      toast(
+        e.message === 'MJPEG_NO_CORS' ? t('toast.mjpegNoCors')
+          : (e.message === 'NO_CAPTURE_STREAM' ? t('toast.safariHost') : e.message),
+        'error',
+        7000
+      );
     } finally {
       $('goLiveBtn').disabled = false;
     }
@@ -4731,16 +5009,28 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
   function openConfigModal(forceNew) {
     editingNewProfile = !!forceNew || !profiles.length;
     const p = editingNewProfile ? DEFAULT_PROFILE : (getActiveProfile() || DEFAULT_PROFILE);
+    $('cfgPreset').value = 'custom';
     $('cfgName').value = editingNewProfile ? '' : (p.name || '');
     $('cfgProtocol').value = p.protocol || 'http';
     $('cfgHost').value = p.host || '';
     $('cfgPath').value = p.path || '';
+    $('cfgFormat').value = p.format || 'auto';
     $('cfgError').classList.add('hidden');
     $('cfgDeleteBtn').classList.toggle('hidden', editingNewProfile || profiles.length <= 1);
     updateCfgPreview();
     $('configModal').classList.add('open');
     $('cfgHost').focus();
   }
+
+  $('cfgPreset').addEventListener('change', (e) => {
+    const preset = PRESETS[e.target.value];
+    if (!preset) return;
+    $('cfgName').value = preset.name;
+    $('cfgProtocol').value = preset.protocol;
+    $('cfgPath').value = preset.path;
+    $('cfgFormat').value = preset.format;
+    updateCfgPreview();
+  });
 
   function closeModals(force = false) {
     document.querySelectorAll('.modal.open').forEach((m) => {
@@ -4772,7 +5062,8 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
       name: $('cfgName').value.trim() || host,
       protocol: $('cfgProtocol').value,
       host,
-      path
+      path,
+      format: $('cfgFormat').value || 'auto'
     };
   }
 
@@ -4811,10 +5102,12 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
 
   $('cfgNewBtn').addEventListener('click', () => openConfigModal(true));
   $('cfgDefaultBtn').addEventListener('click', () => {
+    $('cfgPreset').value = 'anycubic';
     $('cfgName').value = DEFAULT_PROFILE.name;
     $('cfgProtocol').value = DEFAULT_PROFILE.protocol;
     $('cfgHost').value = DEFAULT_PROFILE.host;
     $('cfgPath').value = DEFAULT_PROFILE.path;
+    $('cfgFormat').value = DEFAULT_PROFILE.format;
     updateCfgPreview();
   });
   $('cfgDeleteBtn').addEventListener('click', () => {
