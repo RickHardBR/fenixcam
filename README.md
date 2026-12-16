@@ -1,5 +1,9 @@
 # 🔥 Fenix Cam — Câmera Ao Vivo, WebGL & Live P2P para Impressoras 3D
 
+[![Site Oficial](https://img.shields.io/badge/App%20Online-fenixcam.vercel.app-ff6b35?style=flat-square&labelColor=1a2540)](https://fenixcam.vercel.app/)
+[![Visitas no Site (Vercel)](https://img.shields.io/badge/Estat%C3%ADsticas%20do%20Site-Ver%20visitas-10b981?style=flat-square&labelColor=1a2540)](https://hits.sh/fenixcam.vercel.app/)
+[![Visitas no GitHub](https://hits.sh/github.com/RickHardBR/fenixcam.svg?view=today-total&style=flat-square&label=Visitas%20GitHub&color=3b82f6&labelColor=1a2540)](https://hits.sh/github.com/RickHardBR/fenixcam/)
+
 Transforme a câmera da sua impressora 3D em um painel profissional com **melhoria de imagem em tempo real (WebGL)**, **transmissão ao vivo pela internet com chat e senha sem precisar de servidor**, **timelapse no navegador** e **controle remoto pelo celular** — tudo rodando direto do navegador ou em **1 único arquivo portátil (`FenixCam.html`)** que não precisa instalar nada!
 
 ---

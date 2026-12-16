@@ -1,5 +1,17 @@
 # Histórico de Alterações — Remote Cam
 
+## 2026-12-16 — Contador de visitas no site HTTPS e badges no GitHub
+
+### Resumo do que foi feito
+- **Contador no rodapé HTTPS (`index.html`, `css/style.css`, `js/app.js`):** adicionado badge gratuito do Hits.sh (`https://hits.sh/fenixcam.vercel.app.svg`) visível apenas quando aberto via HTTPS (e oculto no modo OBS / `file://`), contabilizando e exibindo as visitas de `fenixcam.vercel.app`.
+- **Badges no repositório (`README.md`):** adicionados no topo os links clicáveis com contagem de visitas do repositório GitHub e painel/estatísticas de visitas de `fenixcam.vercel.app`.
+- **Status dos testes/build:** `node scripts/build-standalone.mjs` gerou `FenixCam.html` (299.9 KB) sem erros; verificação `vm.Script` aprovada em todos os `js/*.js` e nos 10 scripts inline do `FenixCam.html`; `node --test tests/core.test.mjs` concluído com **13/13 testes aprovados** (`0` falhas).
+
+### Arquivos impactados
+- `index.html`, `css/style.css`, `js/app.js`, `README.md`, `FenixCam.html`, `historico.md`
+
+---
+
 ## 2026-12-16 — Ajuste de texto da legenda da URL pública nos 10 idiomas
 
 ### Resumo do que foi feito

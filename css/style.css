@@ -421,8 +421,13 @@ kbd {
 .toast.warn { border-left-color: var(--warning); }
 
 /* ---------- Footer ---------- */
-.footer { text-align: center; font-size: 0.7rem; color: var(--text-2); padding: 1rem 0; }
+.footer {
+  display: flex; align-items: center; justify-content: center; gap: 0.55rem; flex-wrap: wrap;
+  text-align: center; font-size: 0.7rem; color: var(--text-2); padding: 1rem 0;
+}
 .footer a { color: var(--text-2); }
+.visit-badge { display: inline-flex; align-items: center; }
+.visit-badge img { display: block; border-radius: 4px; }
 
 /* ---------- Modo espectador e Admin ---------- */
 body.viewer .host-only { display: none !important; }

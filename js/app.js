@@ -20,6 +20,11 @@
   if (isViewer) document.body.classList.add('viewer');
   if (isObs) document.body.classList.add('obs');
   if (location.protocol === 'https:') document.body.classList.add('is-https');
+  const visitImg = $('visitCounterImg');
+  if (visitImg && location.protocol === 'https:' && !isObs) {
+    visitImg.src = 'https://hits.sh/fenixcam.vercel.app.svg?view=today-total&style=flat-square&label=Visitas&color=ff6b35&labelColor=1a2540';
+    visitImg.onerror = () => { const a = $('visitCounterLink'); if (a) a.classList.add('hidden'); };
+  }
 
   // Evita erro de CORS no manifest quando aberto localmente via file://
   if (location.protocol !== 'file:') {
