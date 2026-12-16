@@ -258,7 +258,7 @@
     }
   });
   player.on('frozen', () => {
-    if ($('monEnable').checked) monitor.notifyUser('Remote Cam', t('monitor.frozenAlert'));
+    if ($('monEnable').checked) monitor.notifyUser('Fenix Cam', t('monitor.frozenAlert'));
   });
   $('diagRetryBtn').addEventListener('click', () => player.reconnect());
 
@@ -460,7 +460,7 @@
   monitor.on('idle', ({ minutes }) => {
     const msg = t('monitor.idleAlert', { m: minutes });
     toast(msg, 'warn', 7000);
-    monitor.notifyUser('Remote Cam', msg);
+    monitor.notifyUser('Fenix Cam', msg);
   });
 
   $('notifyBtn').addEventListener('click', async () => {

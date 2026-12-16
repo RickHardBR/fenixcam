@@ -1,4 +1,4 @@
-# Remote Cam — Anycubic 3D Printer Live
+# Fenix Cam — Anycubic 3D Printer Live
 
 Visualizador moderno para câmera de impressoras 3D (Anycubic Kobra em Modo LAN e streams HTTP-FLV / MPEG-TS), com melhoria de imagem em WebGL, compartilhamento ao vivo P2P sem servidor, chat interativo, timelapse no navegador e detector de parada.
 

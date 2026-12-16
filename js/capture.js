@@ -51,7 +51,7 @@
       const c = document.createElement('canvas');
       if (!drawFrameToCanvas(c, true)) return false;
       c.toBlob((blob) => {
-        if (blob) downloadBlob(blob, `remotecam-${timestampForFile()}.png`);
+        if (blob) downloadBlob(blob, `fenixcam-${timestampForFile()}.png`);
       }, 'image/png');
       return true;
     }
@@ -73,7 +73,7 @@
         events.emit('record', { active: false, time: '00:00' });
         const ext = (mime || '').includes('mp4') ? 'mp4' : 'webm';
         if (recChunks.length) {
-          downloadBlob(new Blob(recChunks, { type: mime || 'video/webm' }), `remotecam-${timestampForFile()}.${ext}`);
+          downloadBlob(new Blob(recChunks, { type: mime || 'video/webm' }), `fenixcam-${timestampForFile()}.${ext}`);
         }
       };
       recStart = Date.now();
@@ -136,7 +136,7 @@
       }
       mr.stop();
       await done;
-      downloadBlob(new Blob(chunks, { type: mime || 'video/webm' }), `timelapse-${timestampForFile()}.webm`);
+      downloadBlob(new Blob(chunks, { type: mime || 'video/webm' }), `fenixcam-timelapse-${timestampForFile()}.webm`);
       return frames.length;
     }
 

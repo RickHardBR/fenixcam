@@ -1,6 +1,6 @@
 {
-  "name": "Remote Cam - 3D Printer Live",
-  "short_name": "Remote Cam",
+  "name": "Fenix Cam - 3D Printer Live",
+  "short_name": "Fenix Cam",
   "description": "Live 3D printer camera viewer with WebGL enhancement, P2P sharing and chat.",
   "start_url": "./index.html",
   "display": "standalone",

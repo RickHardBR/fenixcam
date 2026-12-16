@@ -1,5 +1,16 @@
 # Histórico de Alterações — Remote Cam
 
+## 2026-12-16 — Identidade visual Fenix Cam (logo Fênix com hotend)
+
+### Resumo do que foi feito
+- **Identidade visual:** aplicação renomeada para **Fenix Cam** (`index.html`, `Remote-cam.html`, `manifest.webmanifest`, `README.md`, rodapé em 10 idiomas no `js/i18n.js`, notificações no `js/app.js` e nomes de arquivos exportados em `js/capture.js`).
+- **Logo:** aplicada a logo da fênix em camadas saindo do hotend (de `J:\RickHardBR\Fenix3D`) no cabeçalho (`index.html` + `css/style.css`) e como ícone/favicon PWA (`icons/icon.svg`).
+
+### Arquivos impactados
+- `index.html`, `Remote-cam.html`, `css/style.css`, `icons/icon.svg`, `manifest.webmanifest`, `js/i18n.js`, `js/capture.js`, `js/app.js`, `README.md`, `historico.md`
+
+---
+
 ## 2026-12-16 — Preparação e publicação no GitHub (`fenixcam`)
 
 ### Resumo do que foi feito

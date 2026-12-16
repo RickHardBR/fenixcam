@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>Remote Cam - 3D Printer Live</title>
+  <title>Fenix Cam - 3D Printer Live</title>
   <meta name="description" content="Live 3D printer camera viewer with P2P sharing, chat, timelapse and image enhancement.">
   <meta name="theme-color" content="#0b1120">
   <link rel="manifest" href="manifest.webmanifest">
@@ -20,8 +20,37 @@
   <header class="header">
     <div class="header-content">
       <div class="logo">
-        <div class="logo-icon" aria-hidden="true">📷</div>
-        <div class="logo-text">Remote Cam</div>
+        <svg class="logo-mark" width="38" height="38" viewBox="0 0 64 64" role="img" aria-label="Fenix Cam">
+          <defs>
+            <linearGradient id="fc-flame" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#FF8A2B"/>
+              <stop offset="35%" stop-color="#FF6A1A"/>
+              <stop offset="65%" stop-color="#D7263D"/>
+              <stop offset="100%" stop-color="#1E3A8A"/>
+            </linearGradient>
+            <pattern id="fc-stripes" width="64" height="3" patternUnits="userSpaceOnUse">
+              <rect width="64" height="2.15" fill="#fff"/>
+            </pattern>
+            <mask id="fc-layers">
+              <rect width="64" height="64" fill="url(#fc-stripes)"/>
+            </mask>
+            <path id="fc-wing" d="M32 18 C33.8 18 35 19.5 35 21.5 L36.5 26 C43 23 51 19.5 61 16 C57 24 50 30 42 33 C46 33.5 50 33 54 31.5 C50 38 44 41.5 38.5 42.5 C40 47 41 52 39 58 C37.5 55 35.5 53.5 34 53 C34.5 57 33.5 60 32 63 Z"/>
+          </defs>
+          <g fill="#3B82F6">
+            <rect x="26" y="1" width="12" height="1.8" rx="0.6"/>
+            <rect x="26" y="3.6" width="12" height="1.8" rx="0.6"/>
+            <rect x="26" y="6.2" width="12" height="1.8" rx="0.6"/>
+            <rect x="31" y="8" width="2" height="2"/>
+          </g>
+          <rect x="27.5" y="10" width="9" height="4" rx="0.8" fill="#D7263D"/>
+          <path d="M29.5 14 H34.5 L33 16.4 H31 Z" fill="#3B82F6"/>
+          <circle cx="32" cy="17" r="0.9" fill="#FF6A1A"/>
+          <g mask="url(#fc-layers)" fill="url(#fc-flame)">
+            <use href="#fc-wing"/>
+            <use href="#fc-wing" transform="translate(64 0) scale(-1 1)"/>
+          </g>
+        </svg>
+        <div class="logo-text">Fenix <em>Cam</em></div>
       </div>
       <div class="header-actions">
         <span class="pill live-badge hidden" id="liveBadge" aria-live="polite">
