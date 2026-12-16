@@ -1,5 +1,16 @@
 # Histórico de Alterações — Remote Cam
 
+## 2026-12-16 — Correção do Picture-in-Picture e rotação 90°/270°
+
+### Resumo do que foi feito
+- **Picture-in-Picture (`index.html`):** removido o atributo booleano `disablepictureinpicture="false"` do `<video>`, que impedia `requestPictureInPicture()` no navegador.
+- **Rotação 90°/270° (`css/style.css`, `js/render.js`):** corrigida a largura de `.stage.rot-portrait` (que colapsava para 0px em flex column) para `width: min(100%, calc(75vh * 9 / 16))` e aplicada compensação de escala `h / w` no `.viewport` para preencher o quadro retrato corretamente.
+
+### Arquivos impactados
+- `index.html`, `css/style.css`, `js/render.js`, `historico.md`
+
+---
+
 ## 2026-12-16 — Ocultar abas Imagem e Monitor para espectadores
 
 ### Resumo do que foi feito

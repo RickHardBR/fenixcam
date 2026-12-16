@@ -160,6 +160,12 @@
     }
 
     function applyTransform() {
+      const rot = opts.rotation || 0;
+      const sx = opts.flipH ? -1 : 1;
+      const sy = opts.flipV ? -1 : 1;
+      const portrait = rot === 90 || rot === 270;
+      stage.classList.toggle('rot-portrait', portrait);
+
       const w = stage.clientWidth || 1;
       const h = stage.clientHeight || 1;
       const maxX = Math.max(0, (w * zoom - w) / 2);
@@ -167,15 +173,11 @@
       panX = clamp(panX, -maxX, maxX);
       panY = clamp(panY, -maxY, maxY);
 
-      const rot = opts.rotation || 0;
-      const sx = opts.flipH ? -1 : 1;
-      const sy = opts.flipV ? -1 : 1;
-      const portrait = rot === 90 || rot === 270;
-      stage.classList.toggle('rot-portrait', portrait);
+      const fitScale = portrait && w > 0 ? (h / w) : 1;
 
       // Mantem centro consistente independente de pan
       viewport.style.transformOrigin = 'center center';
-      viewport.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom}) rotate(${rot}deg) scale(${sx}, ${sy})`;
+      viewport.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom * fitScale}) rotate(${rot}deg) scale(${sx}, ${sy})`;
       events.emit('zoom', zoom);
     }
 
