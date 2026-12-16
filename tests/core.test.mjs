@@ -5,6 +5,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const utils = require('../js/utils.js');
 const i18n = require('../js/i18n.js');
+const auth = require('../js/auth.js');
 
 test('buildUrl monta URLs HTTP/HTTPS/WS corretamente', () => {
   assert.equal(utils.buildUrl('http', '192.168.1.6', '18088/flv'), 'http://192.168.1.6:18088/flv');
@@ -64,4 +65,29 @@ test('i18n detectLang e interpolacao funcionam', () => {
   assert.equal(i18n.detectLang(['xx-XX']), 'en');
   i18n.setLang('pt-BR');
   assert.equal(i18n.t('status.reconnecting', { s: 4 }), 'Reconectando em 4s...');
+});
+
+test('auth cria e desbloqueia cofre AES-GCM e rejeita senha errada', async () => {
+  const vault = await auth.createVault('teste@exemplo.com', 'S3nhaF0rte!123', { nick: 'Tester' });
+  assert.ok(vault.salt && vault.iv && vault.data);
+  assert.equal(JSON.stringify(vault).includes('S3nhaF0rte'), false);
+  assert.equal(JSON.stringify(vault).includes('teste@exemplo.com'), false);
+
+  const unlocked = await auth.unlockVault(vault, 'teste@exemplo.com', 'S3nhaF0rte!123');
+  assert.equal(unlocked.user, 'teste@exemplo.com');
+  assert.equal(unlocked.nick, 'Tester');
+  assert.ok(unlocked.hmacKey && unlocked.roomId);
+
+  await assert.rejects(() => auth.unlockVault(vault, 'teste@exemplo.com', 'errada'));
+  await assert.rejects(() => auth.unlockVault(vault, 'outro@exemplo.com', 'S3nhaF0rte!123'));
+});
+
+test('auth assina, verifica e bloqueia replay/adulteracao HMAC', async () => {
+  const key = '0123456789abcdef0123456789abcdef';
+  const nonces = new Set();
+  const pkt = await auth.signCommand(key, 'reconnect', { force: true });
+  assert.equal(await auth.verifyCommand(key, pkt, nonces), true);
+  assert.equal(await auth.verifyCommand(key, pkt, nonces), false); // replay bloqueado
+  const tampered = { ...pkt, nonce: 'novo', action: 'stopLive' };
+  assert.equal(await auth.verifyCommand(key, tampered, nonces), false);
 });

@@ -62,6 +62,7 @@
           <span id="connectionStatus" data-i18n="status.disconnected">Desconectado</span>
         </span>
         <select class="select-sm host-only" id="profileSelect" data-i18n-title="config.profile" aria-label="Profile"></select>
+        <button class="pill icon-btn" id="adminBtn" data-i18n-title="admin.btn" aria-label="Admin">🔑 <span id="adminBtnText" data-i18n="admin.login">Admin</span></button>
         <select class="select-sm" id="langSelect" data-i18n-title="lang.label" aria-label="Language"></select>
         <button class="icon-btn" id="themeBtn" data-i18n-title="btn.theme" data-i18n-aria="btn.theme">🌓</button>
         <button class="icon-btn" id="shortcutsBtn" data-i18n-title="btn.shortcuts" data-i18n-aria="btn.shortcuts">⌨️</button>
@@ -165,6 +166,7 @@
         <button class="tab" role="tab" id="tab-image" aria-controls="panel-image" aria-selected="false">🎨 <span data-i18n="tabs.image"></span></button>
         <button class="tab host-only" role="tab" id="tab-share" aria-controls="panel-share" aria-selected="false">📡 <span data-i18n="tabs.share"></span></button>
         <button class="tab" role="tab" id="tab-monitor" aria-controls="panel-monitor" aria-selected="false">🤖 <span data-i18n="tabs.monitor"></span></button>
+        <button class="tab admin-only" role="tab" id="tab-admin" aria-controls="panel-admin" aria-selected="false">🛡️ <span data-i18n="tabs.admin"></span></button>
       </div>
 
       <!-- Chat -->
@@ -303,6 +305,37 @@
         <label class="check"><input type="checkbox" id="wakeLockChk"> <span data-i18n="monitor.wakeLock"></span></label>
         <button class="btn btn-secondary hidden" id="installBtn" data-i18n="monitor.install"></button>
       </div>
+
+      <!-- Admin -->
+      <div class="tab-panel admin-only" role="tabpanel" id="panel-admin" hidden>
+        <div class="row" style="justify-content:space-between">
+          <span class="section-title" data-i18n="admin.panelTitle"></span>
+          <span class="muted" id="adminUserLabel"></span>
+        </div>
+        <p class="muted" data-i18n="admin.remoteHint"></p>
+        <button class="btn btn-primary" id="adminConnectBtn" data-i18n="admin.connectRoom"></button>
+        <div class="row">
+          <button class="btn btn-secondary btn-sm" id="admPlayBtn" data-i18n="shortcuts.play"></button>
+          <button class="btn btn-secondary btn-sm" id="admReconnectBtn" data-i18n="btn.reconnect"></button>
+          <button class="btn btn-danger btn-sm" id="admStopBtn" data-i18n="btn.stop"></button>
+        </div>
+        <div class="row">
+          <button class="btn btn-secondary btn-sm" id="admChatToggleBtn" data-i18n="share.allowChat"></button>
+          <button class="btn btn-danger btn-sm" id="admStopLiveBtn" data-i18n="share.stopLive"></button>
+        </div>
+        <span class="section-title" data-i18n="share.viewersList"></span>
+        <div class="viewer-list" id="admViewerList"></div>
+        <details>
+          <summary data-i18n="admin.vaultTitle"></summary>
+          <div style="display:flex;flex-direction:column;gap:0.5rem">
+            <p class="muted" data-i18n="admin.vaultHint"></p>
+            <input class="form-input" id="vNewUser" type="email" data-i18n-placeholder="admin.userPh" autocomplete="off">
+            <input class="form-input" id="vNewPass" type="password" data-i18n-placeholder="admin.passPh" autocomplete="new-password">
+            <button class="btn btn-secondary btn-sm" id="vGenerateBtn" data-i18n="admin.vaultBtn"></button>
+          </div>
+        </details>
+        <button class="btn btn-danger" id="adminLogoutBtn" data-i18n="admin.logout"></button>
+      </div>
     </aside>
   </main>
 
@@ -369,6 +402,23 @@
     </div>
   </div>
 
+  <!-- Modal de login Admin -->
+  <div class="modal" id="adminModal" role="dialog" aria-modal="true" aria-labelledby="adminModalTitle">
+    <div class="modal-content">
+      <div>
+        <h2 class="modal-title" id="adminModalTitle" data-i18n="admin.title"></h2>
+        <p class="muted" data-i18n="admin.subtitle"></p>
+      </div>
+      <div class="field"><label for="admUser" data-i18n="admin.user"></label><input class="form-input" id="admUser" type="email" autocomplete="username"></div>
+      <div class="field"><label for="admPass" data-i18n="admin.pass"></label><input class="form-input" id="admPass" type="password" autocomplete="current-password"></div>
+      <div class="warn-box hidden" id="admError" role="alert"></div>
+      <div class="button-group">
+        <button class="btn btn-primary" id="admLoginBtn" data-i18n="admin.enter"></button>
+        <button class="btn btn-secondary" data-close-modal data-i18n="config.cancel"></button>
+      </div>
+    </div>
+  </div>
+
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
   <!-- Bibliotecas (versoes fixas) -->
@@ -379,6 +429,8 @@
   <!-- Modulos da aplicacao -->
   <script src="js/i18n.js"></script>
   <script src="js/utils.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/vault.js"></script>
   <script src="js/player.js"></script>
   <script src="js/render.js"></script>
   <script src="js/capture.js"></script>

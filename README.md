@@ -22,7 +22,13 @@ O navegador que assiste localmente atua como **Host**:
 
 > **Limitação:** o upload do seu navegador envia o vídeo para cada espectador (~5 a 10 pessoas simultâneas em boa qualidade). Em redes com NAT muito restritivo, informe um servidor **TURN** em *Avançado*. No Safari como Host, `video.captureStream()` não é suportado (espectadores no Safari funcionam normalmente).
 
-### 3. Modo OBS / Twitch / YouTube
+### 3. Modo Admin (PC + Celular, sem banco de dados)
+- Clique em **🔑 Admin** para desbloquear o cofre criptografado em [js/vault.js](js/vault.js) (**PBKDF2-SHA256 com 310.000 iterações + AES-256-GCM**).
+- Nenhuma senha ou e-mail fica legível no repositório do GitHub.
+- Ao iniciar a live no PC estando logado como Admin, o app usa sua **sala privada**. Quando você entra pelo celular em HTTPS e faz login como Admin, pode clicar em **📡 Conectar à minha câmera** na aba **🛡️ Admin** e controlar a câmera à distância (play/pause, reconectar, parar, chat e expulsão de usuários) com comandos assinados por **HMAC-SHA256**.
+- Para trocar usuário/senha no futuro, use a seção **Gerar novo cofre** na aba **🛡️ Admin** para baixar um novo `vault.js` e substituir no repositório.
+
+### 4. Modo OBS / Twitch / YouTube
 Em **Transmitir → Avançado**, copie o **Link limpo para OBS** (`?room=...&obs=1`) e adicione como *Browser Source* no OBS Studio (sem barras, sem menus, só o vídeo e o chat sobreposto).
 
 ---

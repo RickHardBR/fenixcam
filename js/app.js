@@ -6,7 +6,7 @@
 
   const {
     buildUrl, isValidHost, isValidPortPath, store, toast, beep,
-    formatDuration, colorFromString, randomId
+    formatDuration, colorFromString, randomId, downloadBlob
   } = RC.utils;
   const { LANGUAGES, t, setLang, initLang, onChange: onLangChange } = RC.i18n;
 
@@ -629,21 +629,24 @@
   share.on('viewers', (list) => {
     $('liveViewers').textContent = `👁 ${list.length}`;
     $('chatViewers').textContent = `👁 ${list.length}`;
-    const box = $('viewerList');
-    box.innerHTML = '';
-    list.forEach((v) => {
-      const row = document.createElement('div');
-      row.className = 'viewer-item';
-      const name = document.createElement('span');
-      name.className = 'name';
-      name.textContent = v.name;
-      const btn = document.createElement('button');
-      btn.className = 'btn btn-danger btn-sm';
-      btn.textContent = t('chat.kick');
-      btn.onclick = () => share.kick(v.userId);
-      row.append(name, btn);
-      box.appendChild(row);
-    });
+    const renderList = (box, useRemoteKick) => {
+      box.innerHTML = '';
+      list.forEach((v) => {
+        const row = document.createElement('div');
+        row.className = 'viewer-item';
+        const name = document.createElement('span');
+        name.className = 'name';
+        name.textContent = v.name;
+        const btn = document.createElement('button');
+        btn.className = 'btn btn-danger btn-sm';
+        btn.textContent = t('chat.kick');
+        btn.onclick = () => (useRemoteKick ? sendAdminCmd('kick', { userId: v.userId }) : share.kick(v.userId));
+        row.append(name, btn);
+        box.appendChild(row);
+      });
+    };
+    renderList($('viewerList'), false);
+    renderList($('admViewerList'), share.role === 'viewer');
   });
 
   share.on('system', (ev) => {
@@ -663,10 +666,11 @@
     $('goLiveBtn').disabled = true;
     try {
       await share.startHost({
+        roomName: adminSession ? adminSession.roomId : undefined,
         password: $('sharePassword').value,
         maxUsers: Number($('shareMax').value) || 8,
         processed: $('shareProcessed').checked,
-        nick: $('nickInput').value.trim() || 'Host',
+        nick: $('nickInput').value.trim() || (adminSession ? adminSession.nick : 'Host'),
         turnUrl: $('turnUrl').value.trim(),
         turnUser: $('turnUser').value.trim(),
         turnPass: $('turnPass').value
@@ -830,11 +834,124 @@
     else if (e.key === '?') $('shortcutsModal').classList.add('open');
   });
 
+  // ---------- Admin (Cofre AES-GCM + Comandos remotos HMAC) ----------
+  let adminSession = null;
+  let remoteAllowChat = true;
+
+  function applyAdminSession(session) {
+    adminSession = session || null;
+    document.body.classList.toggle('is-admin', !!session);
+    $('adminBtnText').textContent = t(session ? 'admin.logged' : 'admin.login');
+    $('adminUserLabel').textContent = session ? session.user : '';
+    share.setAuthKey(session ? session.hmacKey : '');
+    if (session) {
+      try { sessionStorage.setItem('rc.adminSession', JSON.stringify(session)); } catch (e) { /* ignora */ }
+      if (!$('nickInput').value.trim()) $('nickInput').value = session.nick || 'Admin';
+    } else {
+      try { sessionStorage.removeItem('rc.adminSession'); } catch (e) { /* ignora */ }
+      if (activeTab === 'admin') openTab('chat');
+    }
+  }
+
+  try {
+    const savedSess = sessionStorage.getItem('rc.adminSession');
+    if (savedSess) applyAdminSession(JSON.parse(savedSess));
+  } catch (e) { /* ignora */ }
+
+  async function sendAdminCmd(action, args = {}) {
+    if (!adminSession) return;
+    if (share.role === 'host') {
+      execAdminCommand(action, args);
+      return;
+    }
+    const ok = await share.sendCommand(action, args);
+    toast(t(ok ? 'admin.cmdSent' : 'chat.notLive'), ok ? 'success' : 'warn');
+  }
+
+  function execAdminCommand(action, args) {
+    if (action === 'playPause') $('playBtn').click();
+    else if (action === 'reconnect') $('reconnectBtn').click();
+    else if (action === 'stop') player.stop();
+    else if (action === 'allowChat') {
+      $('shareAllowChat').checked = !!args.value;
+      share.updateMeta({ allowChat: !!args.value });
+    } else if (action === 'stopLive') {
+      share.stop();
+    } else if (action === 'kick' && args.userId) {
+      share.kick(args.userId);
+    }
+  }
+
+  share.on('command', ({ action, args }) => {
+    addLog(`Remote Admin command: ${action}`, 'info');
+    execAdminCommand(action, args);
+  });
+
+  $('adminBtn').addEventListener('click', () => {
+    if (adminSession) { openTab('admin'); return; }
+    $('admError').classList.add('hidden');
+    $('admPass').value = '';
+    $('adminModal').classList.add('open');
+    $('admUser').focus();
+  });
+
+  $('admLoginBtn').addEventListener('click', async () => {
+    const u = $('admUser').value.trim();
+    const p = $('admPass').value;
+    const err = $('admError');
+    try {
+      const session = await RC.auth.unlockVault(RC.VAULT, u, p);
+      applyAdminSession(session);
+      closeModals();
+      openTab('admin');
+      toast(t('admin.logged'), 'success');
+    } catch (e) {
+      err.textContent = t('admin.wrong');
+      err.classList.remove('hidden');
+    }
+  });
+  $('admPass').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('admLoginBtn').click(); });
+  $('adminLogoutBtn').addEventListener('click', () => applyAdminSession(null));
+
+  $('adminConnectBtn').addEventListener('click', async () => {
+    if (!adminSession) return;
+    document.body.classList.add('viewer');
+    loadImagePrefs();
+    openTab('chat');
+    renderPlayerState('connecting');
+    await share.joinViewer({ roomId: adminSession.roomId, nick: adminSession.nick || 'Admin' });
+    openTab('admin');
+  });
+
+  $('admPlayBtn').addEventListener('click', () => sendAdminCmd('playPause'));
+  $('admReconnectBtn').addEventListener('click', () => sendAdminCmd('reconnect'));
+  $('admStopBtn').addEventListener('click', () => sendAdminCmd('stop'));
+  $('admChatToggleBtn').addEventListener('click', () => {
+    remoteAllowChat = !remoteAllowChat;
+    sendAdminCmd('allowChat', { value: remoteAllowChat });
+  });
+  $('admStopLiveBtn').addEventListener('click', () => sendAdminCmd('stopLive'));
+
+  $('vGenerateBtn').addEventListener('click', async () => {
+    const u = $('vNewUser').value.trim();
+    const p = $('vNewPass').value;
+    if (!u || p.length < 6) { toast(t('admin.wrong'), 'error'); return; }
+    const vault = await RC.auth.createVault(u, p, {
+      nick: adminSession ? adminSession.nick : 'Admin',
+      roomId: adminSession ? adminSession.roomId : undefined,
+      hmacKey: adminSession ? adminSession.hmacKey : undefined
+    });
+    const code = `/* Fenix Cam - cofre criptografado (AES-256-GCM + PBKDF2-SHA256) */\n(function (root) {\n  const RC = (root.RC = root.RC || {});\n  RC.VAULT = ${JSON.stringify(vault, null, 2)};\n})(typeof window !== 'undefined' ? window : globalThis);\n`;
+    downloadBlob(new Blob([code], { type: 'application/javascript' }), 'vault.js');
+    toast(t('admin.vaultSaved'), 'success', 6000);
+  });
+
   // Atualiza textos dinamicos ao trocar de idioma
   onLangChange(() => {
     renderPlayerState(lastPlayerState, lastPlayerInfo);
     syncStepsVisibility();
     $('goLiveBtn').textContent = t(share.active ? 'share.stopLive' : 'share.goLive');
+    $('adminBtnText').textContent = t(adminSession ? 'admin.logged' : 'admin.login');
   });
 
   // Encerramento limpo
@@ -852,6 +969,11 @@
     const pass = params.get('pass') || undefined;
     share.joinViewer({ roomId: roomParam, password: pass, nick: $('nickInput').value.trim() || 'Viewer' })
       .catch((e) => toast(e.message, 'error'));
+  } else if (location.protocol === 'https:' && !profiles.length) {
+    // Em HTTPS (GitHub Pages) sem perfil HTTPS salvo, evita abrir modal de IP HTTP bloqueado
+    loadImagePrefs();
+    openTab(adminSession ? 'admin' : 'chat');
+    renderPlayerState('idle');
   } else {
     renderProfileSelect();
     startActiveProfile();

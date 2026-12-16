@@ -25,11 +25,14 @@
     let selfUserId = '';
     let chatAction = null;
     let reactAction = null;
+    let cmdAction = null;
     let roomMeta = null;
     let nickState = null;
     let currentAllowChat = true;
     let currentSlowSec = 0;
     let lastSelfSent = 0;
+    let authHmacKey = '';
+    const seenNonces = new Set();
     const peerLimiter = createRateLimiter(800); // protecao anti-flood por peer
 
     function getNick(userId) {
@@ -58,6 +61,7 @@
       room = r;
       chatAction = r.makeAction('chat');
       reactAction = r.makeAction('react');
+      cmdAction = r.makeAction('cmd');
       roomMeta = r.makeState('meta', { allowChat: true, slowSec: 0 });
       nickState = r.makeUserState('nick', { name: sanitizeText(myNick || 'User', 24) || 'User' });
 
@@ -119,6 +123,12 @@
         if (emoji) events.emit('reaction', { emoji, userId: ctx.userId });
       });
 
+      cmdAction.onMessage(async (packet, ctx) => {
+        if (!isHost || !authHmacKey || !RC.auth) return;
+        const ok = await RC.auth.verifyCommand(authHmacKey, packet, seenNonces);
+        if (ok) events.emit('command', { action: packet.action, args: packet.args || {}, userId: ctx.userId });
+      });
+
       r.onPeerStream((remoteStream) => {
         events.emit('stream', remoteStream);
       });
@@ -172,6 +182,7 @@
       role = 'none';
       chatAction = null;
       reactAction = null;
+      cmdAction = null;
       roomMeta = null;
       nickState = null;
       events.emit('stopped');
@@ -221,6 +232,15 @@
       events.emit('viewers', Object.keys(room.getUsers()).filter((id) => id !== selfUserId).map((id) => ({ userId: id, name: getNick(id) })));
     }
 
+    async function sendCommand(action, args = {}) {
+      if (!room || !cmdAction || !authHmacKey || !RC.auth) return false;
+      const packet = await RC.auth.signCommand(authHmacKey, action, args);
+      await cmdAction.send(packet);
+      return true;
+    }
+
+    function setAuthKey(key) { authHmacKey = key || ''; }
+
     function renderQr(container, url) {
       container.innerHTML = '';
       if (typeof root.qrcode !== 'function') return;
@@ -237,6 +257,8 @@
       stop,
       sendChat,
       sendReaction,
+      sendCommand,
+      setAuthKey,
       setNick,
       updateMeta,
       kick,

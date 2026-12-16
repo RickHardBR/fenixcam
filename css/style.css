@@ -406,9 +406,11 @@ kbd {
 .footer { text-align: center; font-size: 0.7rem; color: var(--text-2); padding: 1rem 0; }
 .footer a { color: var(--text-2); }
 
-/* ---------- Modo espectador ---------- */
+/* ---------- Modo espectador e Admin ---------- */
 body.viewer .host-only { display: none !important; }
 body:not(.viewer) .viewer-only { display: none !important; }
+body:not(.is-admin) .admin-only { display: none !important; }
+body.is-admin #adminBtn { border-color: var(--success); color: var(--success); }
 
 /* ---------- Modo OBS ---------- */
 body.obs { background: transparent; }

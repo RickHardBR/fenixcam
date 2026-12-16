@@ -1,5 +1,18 @@
 # Histórico de Alterações — Remote Cam
 
+## 2026-12-16 — Modo Admin com cofre AES-256-GCM e controle remoto HMAC
+
+### Resumo do que foi feito
+- **Criptografia (`js/auth.js`, `js/vault.js`):** implementado cofre criptografado com PBKDF2-SHA256 (310.000 iterações) e AES-256-GCM, além de assinatura/verificação HMAC-SHA256 com proteção anti-replay para comandos remotos. Gerado `js/vault.js` sem credenciais em texto claro.
+- **Comandos remotos P2P (`js/share.js`):** adicionado canal autenticado `cmd` para o Admin remoto (celular) controlar o PC Host.
+- **Interface Admin (`index.html`, `css/style.css`, `js/i18n.js`, `js/app.js`):** botão `🔑 Admin`, modal de login, aba `🛡️ Admin` com conexão direta à sala privada, controles remotos e gerador de novo `vault.js`.
+- **Testes e docs (`tests/core.test.mjs`, `README.md`):** adicionados testes de criptografia, erro de senha, assinatura HMAC e bloqueio de replay.
+
+### Arquivos impactados
+- `js/auth.js`, `js/vault.js`, `js/share.js`, `js/app.js`, `js/i18n.js`, `index.html`, `css/style.css`, `tests/core.test.mjs`, `README.md`, `historico.md`
+
+---
+
 ## 2026-12-16 — Alinhamento das abas em linha única
 
 ### Resumo do que foi feito
