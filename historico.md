@@ -1,5 +1,15 @@
 # Histórico de Alterações — Remote Cam
 
+## 2026-12-16 — Exibir sempre Nome + Senha juntos na entrada da sala
+
+### Resumo do que foi feito
+- **Modal de entrada (`index.html`, `js/app.js`):** o campo de senha da sala agora é exibido sempre junto com o campo de nome/apelido (sendo obrigatório quando `&pw=1` ou após erro de senha, e opcional se a sala não tiver senha).
+
+### Arquivos impactados
+- `index.html`, `js/app.js`, `historico.md`
+
+---
+
 ## 2026-12-16 — Correção definitiva de apelidos entre Host e espectadores
 
 ### Resumo do que foi feito

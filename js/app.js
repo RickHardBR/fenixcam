@@ -1079,13 +1079,13 @@
     roomRequiresPw = !!requirePw;
     $('roomPassTitle').textContent = t(roomRequiresPw ? 'share.passPromptTitle' : 'share.joinTitle');
     $('roomJoinDesc').textContent = t(roomRequiresPw ? 'share.passPromptDesc' : 'share.joinDesc');
-    $('roomPassField').classList.toggle('hidden', !roomRequiresPw);
+    $('roomPassField').classList.remove('hidden');
     $('roomPassError').textContent = t('toast.wrongPass');
     $('roomPassError').classList.toggle('hidden', !showErr);
     $('roomNickInput').value = $('nickInput').value.trim() || store.get('nick', '');
     $('roomPassInput').value = '';
     $('roomPassModal').classList.add('open');
-    ($('roomNickInput').value ? (roomRequiresPw ? $('roomPassInput') : $('roomNickInput')) : $('roomNickInput')).focus();
+    ($('roomNickInput').value ? $('roomPassInput') : $('roomNickInput')).focus();
   }
 
   function joinAsViewer(password, nick) {
@@ -1109,19 +1109,18 @@
       return;
     }
     $('roomNickInput').removeAttribute('aria-invalid');
-    const pw = roomRequiresPw ? $('roomPassInput').value : undefined;
+    const pw = $('roomPassInput').value;
     if (roomRequiresPw && !pw) {
+      $('roomPassInput').setAttribute('aria-invalid', 'true');
       $('roomPassInput').focus();
       return;
     }
+    $('roomPassInput').removeAttribute('aria-invalid');
     closeModals();
-    joinAsViewer(pw, nick);
+    joinAsViewer(pw || undefined, nick);
   });
   $('roomNickInput').addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
-      if (roomRequiresPw) $('roomPassInput').focus();
-      else $('roomPassBtn').click();
-    }
+    if (e.key === 'Enter') $('roomPassInput').focus();
   });
   $('roomPassInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('roomPassBtn').click(); });
 
