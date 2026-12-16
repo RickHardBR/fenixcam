@@ -90,4 +90,20 @@ test('auth assina, verifica e bloqueia replay/adulteracao HMAC', async () => {
   assert.equal(await auth.verifyCommand(key, pkt, nonces), false); // replay bloqueado
   const tampered = { ...pkt, nonce: 'novo', action: 'stopLive' };
   assert.equal(await auth.verifyCommand(key, tampered, nonces), false);
+
+  const nonceMap = new Map([['old-expired', Date.now() - 40000]]);
+  for (let i = 0; i < 105; i += 1) nonceMap.set(`n-${i}`, Date.now() - 40000);
+  const pkt2 = await auth.signCommand(key, 'playPause');
+  assert.equal(await auth.verifyCommand(key, pkt2, nonceMap), true);
+  assert.equal(await auth.verifyCommand(key, pkt2, nonceMap), false);
+  assert.equal(nonceMap.has('old-expired'), false);
+});
+
+test('createRateLimiter limpa entradas antigas acima de 200 chaves', () => {
+  const allow = utils.createRateLimiter(1000);
+  for (let i = 0; i < 210; i += 1) {
+    assert.equal(allow(`old-${i}`, 1000), true);
+  }
+  assert.equal(allow('recent', 100000), true);
+  assert.equal(allow('old-0', 100000), true);
 });

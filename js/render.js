@@ -101,6 +101,8 @@
     let useWebGL = false;
     let rafId = 0;
     let forceCanvas = false;
+    let dirty = true;
+    let lastVideoTime = -1;
 
     // Zoom & pan
     let zoom = 1;
@@ -153,6 +155,25 @@
 
     useWebGL = initGL();
 
+    canvas.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault();
+      useWebGL = false;
+      gl = null;
+      applyCssFallback();
+    });
+    canvas.addEventListener('webglcontextrestored', () => {
+      useWebGL = initGL();
+      dirty = true;
+    });
+
+    if ('requestVideoFrameCallback' in HTMLVideoElement.prototype) {
+      const markFrame = () => {
+        dirty = true;
+        video.requestVideoFrameCallback(markFrame);
+      };
+      video.requestVideoFrameCallback(markFrame);
+    }
+
     function needsShader() {
       if (forceCanvas) return true;
       return opts.sharpness > 0.001 || opts.brightness !== 0 || opts.contrast !== 1 ||
@@ -187,6 +208,30 @@
       video.style.filter = `brightness(${b}) contrast(${c}) saturate(${opts.saturation}) hue-rotate(${opts.hue}deg)`;
     }
 
+    function drawWebGLFrame() {
+      if (!gl || !video || video.readyState < 2 || video.videoWidth <= 0) return;
+      if (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight) {
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+      }
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);
+      gl.uniform1i(uniforms.u_tex, 0);
+      gl.uniform2f(uniforms.u_texel, 1 / canvas.width, 1 / canvas.height);
+      gl.uniform1f(uniforms.u_sharp, opts.sharpness);
+      gl.uniform1f(uniforms.u_bright, opts.brightness);
+      gl.uniform1f(uniforms.u_contrast, opts.contrast);
+      gl.uniform1f(uniforms.u_sat, opts.saturation);
+      gl.uniform1f(uniforms.u_gamma, opts.gamma);
+      gl.uniform1f(uniforms.u_hue, opts.hue);
+      gl.uniform1f(uniforms.u_night, opts.night ? 1 : 0);
+      gl.uniform1f(uniforms.u_denoise, opts.denoise ? 1 : 0);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      lastVideoTime = video.currentTime;
+      dirty = false;
+    }
+
     function renderLoop() {
       const hasFrame = video.readyState >= 2 && video.videoWidth > 0;
       const active = useWebGL && needsShader() && hasFrame;
@@ -195,24 +240,9 @@
       video.style.position = active ? 'absolute' : '';
 
       if (active) {
-        if (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight) {
-          canvas.width = video.videoWidth;
-          canvas.height = video.videoHeight;
+        if (!document.hidden && (dirty || video.currentTime !== lastVideoTime)) {
+          drawWebGLFrame();
         }
-        gl.viewport(0, 0, canvas.width, canvas.height);
-        gl.bindTexture(gl.TEXTURE_2D, tex);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);
-        gl.uniform1i(uniforms.u_tex, 0);
-        gl.uniform2f(uniforms.u_texel, 1 / canvas.width, 1 / canvas.height);
-        gl.uniform1f(uniforms.u_sharp, opts.sharpness);
-        gl.uniform1f(uniforms.u_bright, opts.brightness);
-        gl.uniform1f(uniforms.u_contrast, opts.contrast);
-        gl.uniform1f(uniforms.u_sat, opts.saturation);
-        gl.uniform1f(uniforms.u_gamma, opts.gamma);
-        gl.uniform1f(uniforms.u_hue, opts.hue);
-        gl.uniform1f(uniforms.u_night, opts.night ? 1 : 0);
-        gl.uniform1f(uniforms.u_denoise, opts.denoise ? 1 : 0);
-        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       } else if (!useWebGL) {
         applyCssFallback();
       }
@@ -223,6 +253,7 @@
 
     // Interacoes de zoom e pan no palco
     stage.addEventListener('wheel', (e) => {
+      if (e.target.closest('button, input, a, .loading-indicator')) return;
       e.preventDefault();
       const factor = e.deltaY < 0 ? 1.15 : 0.87;
       const next = clamp(zoom * factor, 1, 6);
@@ -231,15 +262,16 @@
       applyTransform();
     }, { passive: false });
 
-    stage.addEventListener('dblclick', () => {
+    stage.addEventListener('dblclick', (e) => {
+      if (e.target.closest('button, input, a, .loading-indicator')) return;
       if (zoom > 1.05) { zoom = 1; panX = 0; panY = 0; }
       else { zoom = 2.5; }
       applyTransform();
     });
 
     stage.addEventListener('pointerdown', (e) => {
-      if (e.target.closest('button, input, a')) return;
-      stage.setPointerCapture(e.pointerId);
+      if (e.target.closest('button, input, a, .loading-indicator')) return;
+      try { stage.setPointerCapture(e.pointerId); } catch (err) { /* ignora */ }
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (pointers.size === 2) {
         const [a, b] = Array.from(pointers.values());
@@ -276,23 +308,35 @@
       get zoom() { return zoom; },
       setOptions(next) {
         opts = { ...DEFAULTS, ...opts, ...next };
+        dirty = true;
         applyTransform();
         if (!useWebGL) applyCssFallback();
       },
       resetOptions() {
         opts = { ...DEFAULTS };
+        dirty = true;
         applyTransform();
         if (!useWebGL) applyCssFallback();
         return { ...opts };
       },
-      setForceCanvas(v) { forceCanvas = !!v; },
+      setForceCanvas(v) { forceCanvas = !!v; dirty = true; },
+      ensureCanvasReady() {
+        forceCanvas = true;
+        dirty = true;
+        if (useWebGL && video.readyState >= 2 && video.videoWidth > 0) {
+          canvas.classList.remove('hidden');
+          video.style.opacity = '0';
+          video.style.position = 'absolute';
+          drawWebGLFrame();
+        }
+      },
       zoomBy(delta) {
         zoom = clamp(zoom + delta, 1, 6);
         if (zoom === 1) { panX = 0; panY = 0; }
         applyTransform();
       },
       resetZoom() { zoom = 1; panX = 0; panY = 0; applyTransform(); },
-      rotate90() { opts.rotation = ((opts.rotation || 0) + 90) % 360; applyTransform(); return opts.rotation; },
+      rotate90() { opts.rotation = ((opts.rotation || 0) + 90) % 360; dirty = true; applyTransform(); return opts.rotation; },
       /** Retorna o elemento com a imagem atual (canvas WebGL se ativo, senao video). */
       getSourceElement() {
         return useWebGL && needsShader() && canvas.width > 0 ? canvas : video;

@@ -28,6 +28,7 @@
     let attempt = 0;
     let reconnectTimer = null;
     let connectTimer = null;
+    let bufferTimer = null;
     let lastFrameAt = 0;
     let frameCount = 0;
     let fps = 0;
@@ -51,8 +52,10 @@
     function clearTimers() {
       clearTimeout(reconnectTimer);
       clearTimeout(connectTimer);
+      clearTimeout(bufferTimer);
       reconnectTimer = null;
       connectTimer = null;
+      bufferTimer = null;
     }
 
     function isSupported() {
@@ -100,6 +103,7 @@
     function fail(code, detail) {
       lastError = { code, detail };
       log(`Error [${code}] ${detail || ''}`.trim(), 'error');
+      destroyLib();
       setState('error', { code, detail, force: true });
       scheduleReconnect(code);
     }
@@ -194,7 +198,6 @@
     }
 
     // ---------- Eventos do <video>: registrados UMA unica vez ----------
-    let bufferTimer = null;
     video.addEventListener('loadedmetadata', () => {
       log(`Video metadata: ${video.videoWidth}x${video.videoHeight}`);
       if (!userPaused) video.play().catch((e) => log(`Autoplay blocked: ${e.message}`, 'warn'));
@@ -243,7 +246,7 @@
     if (hasRVFC) video.requestVideoFrameCallback(onFrame);
     else video.addEventListener('timeupdate', onFrame);
 
-    setInterval(() => {
+    const statsTimer = setInterval(() => {
       fps = frameCount;
       frameCount = 0;
       const q = video.getVideoPlaybackQuality ? video.getVideoPlaybackQuality() : null;
@@ -316,6 +319,14 @@
         video.play().catch(() => {});
       },
       stop() {
+        clearTimers();
+        destroyLib();
+        resetVideo();
+        mode = 'idle';
+        setState('idle', { force: true });
+      },
+      destroy() {
+        clearInterval(statsTimer);
         clearTimers();
         destroyLib();
         resetVideo();

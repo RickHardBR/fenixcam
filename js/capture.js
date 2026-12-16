@@ -13,13 +13,16 @@
     const { createEmitter, downloadBlob, timestampForFile, formatDuration } = RC.utils;
     const events = createEmitter();
 
+    const MAX_TL_FRAMES = 3600;
     let recorder = null;
+    let recStream = null;
     let recChunks = [];
     let recTimer = null;
     let recStart = 0;
 
     // Timelapse
     let tlActive = false;
+    let tlExporting = false;
     let tlTimer = null;
     let tlFrames = [];
     let tlCanvas = null;
@@ -64,12 +67,17 @@
       const src = renderer.getSourceElement();
       if (!src.captureStream) return null;
       const stream = src.captureStream(30);
+      recStream = stream;
       const mime = pickMimeType();
       recChunks = [];
       recorder = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
       recorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) recChunks.push(e.data); };
       recorder.onstop = () => {
         clearInterval(recTimer);
+        if (recStream) {
+          recStream.getTracks().forEach((t) => t.stop());
+          recStream = null;
+        }
         events.emit('record', { active: false, time: '00:00' });
         const ext = (mime || '').includes('mp4') ? 'mp4' : 'webm';
         if (recChunks.length) {
@@ -87,6 +95,12 @@
 
     function captureTlFrame() {
       if (!tlActive) return;
+      if (tlFrames.length >= MAX_TL_FRAMES) {
+        tlActive = false;
+        clearInterval(tlTimer);
+        events.emit('timelapseLimit', { count: tlFrames.length });
+        return;
+      }
       const src = renderer.getSourceElement();
       const w = src.videoWidth || src.width;
       const h = src.videoHeight || src.height;
@@ -121,26 +135,31 @@
 
       const mime = pickMimeType();
       const stream = outCanvas.captureStream(fps);
-      const chunks = [];
-      const mr = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 6_000_000 } : undefined);
-      mr.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
-      const done = new Promise((res) => { mr.onstop = res; });
-      mr.start();
+      try {
+        const chunks = [];
+        const mr = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 6_000_000 } : undefined);
+        mr.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+        const done = new Promise((res) => { mr.onstop = res; });
+        mr.start();
 
-      const frameMs = 1000 / fps;
-      for (let i = 1; i < frames.length; i += 1) {
-        const bmp = await createImageBitmap(frames[i]);
-        outCtx.drawImage(bmp, 0, 0);
-        bmp.close();
-        await new Promise((r) => setTimeout(r, frameMs));
+        const frameMs = 1000 / fps;
+        for (let i = 1; i < frames.length; i += 1) {
+          const bmp = await createImageBitmap(frames[i]);
+          outCtx.drawImage(bmp, 0, 0);
+          bmp.close();
+          await new Promise((r) => setTimeout(r, frameMs));
+        }
+        mr.stop();
+        await done;
+        downloadBlob(new Blob(chunks, { type: mime || 'video/webm' }), `fenixcam-timelapse-${timestampForFile()}.webm`);
+        return frames.length;
+      } finally {
+        stream.getTracks().forEach((t) => t.stop());
       }
-      mr.stop();
-      await done;
-      downloadBlob(new Blob(chunks, { type: mime || 'video/webm' }), `fenixcam-timelapse-${timestampForFile()}.webm`);
-      return frames.length;
     }
 
     async function toggleTimelapse(intervalSec = 5, fps = 24) {
+      if (tlExporting) return { busy: true };
       if (!tlActive) {
         tlFrames = [];
         tlActive = true;
@@ -152,8 +171,13 @@
       tlActive = false;
       clearInterval(tlTimer);
       events.emit('timelapse', { active: false, count: tlFrames.length });
-      const count = await exportTimelapse(fps);
-      return { started: false, count };
+      tlExporting = true;
+      try {
+        const count = await exportTimelapse(fps);
+        return { started: false, count };
+      } finally {
+        tlExporting = false;
+      }
     }
 
     return {

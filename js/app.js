@@ -6,7 +6,7 @@
 
   const {
     buildUrl, isValidHost, isValidPortPath, store, toast, beep,
-    formatDuration, colorFromString, randomId, downloadBlob
+    formatDuration, colorFromString, randomId, downloadBlob, copyText
   } = RC.utils;
   const { LANGUAGES, t, setLang, initLang, onChange: onLangChange } = RC.i18n;
 
@@ -16,7 +16,7 @@
   const params = new URLSearchParams(location.search);
   const roomParam = params.get('room');
   const isObs = params.get('obs') === '1';
-  const isViewer = !!roomParam;
+  let isViewer = !!roomParam;
   if (isViewer) document.body.classList.add('viewer');
   if (isObs) document.body.classList.add('obs');
 
@@ -268,7 +268,10 @@
     $('stopBtn').disabled = stopped;
   }
 
-  player.on('state', renderPlayerState);
+  player.on('state', (st, info) => {
+    renderPlayerState(st, info);
+    if (st === 'playing' && share.role === 'host') share.refreshHostStream();
+  });
   player.on('stats', (s) => {
     $('fpsStatus').textContent = s.fps ? `${s.fps}` : '-';
     $('resStatus').textContent = s.width && s.height ? `${s.width}x${s.height}` : '-';
@@ -286,7 +289,7 @@
     }
   });
   player.on('frozen', () => {
-    if ($('monEnable').checked) monitor.notifyUser('Fenix Cam', t('monitor.frozenAlert'));
+    if (!isViewer && $('monEnable').checked) monitor.notifyUser('Fenix Cam', t('monitor.frozenAlert'));
   });
   $('diagRetryBtn').addEventListener('click', () => {
     if (player.mode === 'idle') startActiveProfile();
@@ -300,7 +303,10 @@
 
   // ---------- Controles da barra ----------
   $('playBtn').addEventListener('click', () => {
-    if (player.mode === 'idle') { startActiveProfile(); return; }
+    if (player.mode === 'idle') {
+      if (!isViewer) startActiveProfile();
+      return;
+    }
     player.togglePause();
     renderPlayerState(player.paused ? 'paused' : 'playing');
   });
@@ -324,7 +330,8 @@
   });
   $('recordBtn').addEventListener('click', () => {
     const res = capture.toggleRecord();
-    if (res === true) toast(t('toast.recStart'));
+    if (res === null) toast(t('toast.safariHost'), 'warn');
+    else if (res === true) toast(t('toast.recStart'));
     else if (res === false) toast(t('toast.recStop'), 'success');
   });
   capture.on('record', ({ active, time }) => {
@@ -338,9 +345,12 @@
     const iv = Number($('tlInterval').value) || 5;
     const fps = Number($('tlFps').value) || 24;
     const res = await capture.toggleTimelapse(iv, fps);
+    if (res.busy) return;
     if (res.started) toast(t('toast.tlStart', { s: iv }));
+    else if (res.count === 0) toast(t('toast.tlEmpty'), 'warn');
     else toast(t('toast.tlStop', { n: res.count }), 'success');
   });
+  capture.on('timelapseLimit', ({ count }) => toast(t('toast.tlLimit', { n: count }), 'warn', 6000));
   capture.on('timelapse', ({ active, count }) => {
     $('hudTl').classList.toggle('hidden', !active);
     $('hudTlText').textContent = `TL ${count}`;
@@ -377,6 +387,7 @@
       tab.setAttribute('aria-selected', String(sel));
       $(tab.getAttribute('aria-controls')).hidden = !sel;
     });
+    monitor.setSparkVisible(!isViewer && name === 'monitor');
     if (name === 'chat') {
       unreadChat = 0;
       $('chatBadge').classList.add('hidden');
@@ -573,7 +584,14 @@
     const perm = await monitor.requestNotifications();
     toast(perm === 'granted' ? t('toast.saved') : perm, perm === 'granted' ? 'success' : 'warn');
   });
-  $('wakeLockChk').addEventListener('change', () => monitor.setWakeLock($('wakeLockChk').checked));
+  $('wakeLockChk').addEventListener('change', async () => {
+    if ($('wakeLockChk').checked) {
+      if (!(await monitor.setWakeLock(true))) $('wakeLockChk').checked = false;
+    } else {
+      await monitor.setWakeLock(false);
+    }
+  });
+  monitor.on('wakelock', (on) => { $('wakeLockChk').checked = !!on; });
 
   let deferredInstall = null;
   window.addEventListener('beforeinstallprompt', (e) => {
@@ -616,8 +634,14 @@
   });
 
   function buildShareLinks(roomId) {
-    const base = ($('shareViewerUrl').value.trim() || (location.origin + location.pathname));
-    const u = new URL(base, location.href);
+    const raw = $('shareViewerUrl').value.trim();
+    const candidate = raw ? (/^https?:\/\//i.test(raw) ? raw : `https://${raw}`) : (location.origin + location.pathname);
+    let u;
+    try {
+      u = new URL(candidate, location.href);
+    } catch (e) {
+      u = new URL(location.href);
+    }
     u.searchParams.set('room', roomId);
     if ($('sharePassword').value) u.searchParams.set('pw', '1');
     const obs = new URL(u.toString());
@@ -711,6 +735,7 @@
   });
 
   share.on('viewers', (list) => {
+    if (list.length > 0) clearTimeout(viewerJoinTimer);
     $('liveViewers').textContent = `👁 ${list.length}`;
     $('chatViewers').textContent = `👁 ${list.length}`;
     const renderList = (box, useRemoteKick) => {
@@ -757,9 +782,14 @@
     if (err.code === 'room-full') toast(t('toast.roomFull'), 'error');
     else if (err.code === 'decrypt-failed') {
       toast(t('toast.wrongPass'), 'error');
+      share.stop();
       if (isViewer) openRoomPassModal(true, true);
     }
-    else if (err.code === 'banned') { toast(t('chat.kicked'), 'error'); share.stop(); }
+    else if (err.code === 'banned') {
+      toast(t('chat.kicked'), 'error');
+      share.stop();
+      player.stop();
+    }
   });
 
   $('goLiveBtn').addEventListener('click', async () => {
@@ -773,6 +803,7 @@
         processed: $('shareProcessed').checked,
         nick: $('nickInput').value.trim() || (adminSession ? adminSession.nick : 'Host'),
         meta: getBroadcastMeta(),
+        adminBeacon: adminSession ? { roomId: adminSession.roomId, hmacKey: adminSession.hmacKey } : null,
         turnUrl: $('turnUrl').value.trim(),
         turnUser: $('turnUser').value.trim(),
         turnPass: $('turnPass').value
@@ -787,11 +818,13 @@
 
   $('shareAllowChat').addEventListener('change', () => share.updateMeta({ allowChat: $('shareAllowChat').checked }));
   $('shareSlow').addEventListener('change', () => share.updateMeta({ slowSec: Number($('shareSlow').value) }));
-  $('copyLinkBtn').addEventListener('click', () => {
-    navigator.clipboard.writeText($('shareLink').value).then(() => toast(t('toast.copied'), 'success'));
+  $('copyLinkBtn').addEventListener('click', async () => {
+    const ok = await copyText($('shareLink').value);
+    toast(t(ok ? 'toast.copied' : 'toast.copyFail'), ok ? 'success' : 'error');
   });
-  $('copyObsBtn').addEventListener('click', () => {
-    navigator.clipboard.writeText($('obsLink').value).then(() => toast(t('toast.copied'), 'success'));
+  $('copyObsBtn').addEventListener('click', async () => {
+    const ok = await copyText($('obsLink').value);
+    toast(t(ok ? 'toast.copied' : 'toast.copyFail'), ok ? 'success' : 'error');
   });
 
   $('chatForm').addEventListener('submit', (e) => {
@@ -932,6 +965,7 @@
   // ---------- Atalhos de teclado ----------
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { closeModals(); return; }
+    if (document.querySelector('.modal.open')) return;
     if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
     const k = e.key.toLowerCase();
     if (e.code === 'Space') { e.preventDefault(); $('playBtn').click(); }
@@ -1015,6 +1049,7 @@
     const u = $('admUser').value.trim();
     const p = $('admPass').value;
     const err = $('admError');
+    $('admLoginBtn').disabled = true;
     try {
       const session = await RC.auth.unlockVault(RC.VAULT, u, p);
       applyAdminSession(session);
@@ -1024,6 +1059,8 @@
     } catch (e) {
       err.textContent = t('admin.wrong');
       err.classList.remove('hidden');
+    } finally {
+      $('admLoginBtn').disabled = false;
     }
   });
   $('admPass').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('admLoginBtn').click(); });
@@ -1031,12 +1068,23 @@
 
   $('adminConnectBtn').addEventListener('click', async () => {
     if (!adminSession) return;
-    document.body.classList.add('viewer');
-    loadImagePrefs();
-    openTab('chat');
+    const btn = $('adminConnectBtn');
+    btn.disabled = true;
     renderPlayerState('connecting');
-    await share.joinViewer({ roomId: adminSession.roomId, nick: adminSession.nick || 'Admin' });
-    openTab('admin');
+    try {
+      const found = await share.discoverAdminRoom({ roomId: adminSession.roomId, hmacKey: adminSession.hmacKey });
+      isViewer = true;
+      document.body.classList.add('viewer');
+      loadImagePrefs();
+      renderPlayerState('connecting');
+      await share.joinViewer({ roomId: found.roomId, password: found.password, nick: adminSession.nick || 'Admin' });
+      openTab('admin');
+    } catch (e) {
+      renderPlayerState('idle');
+      toast(t('toast.adminOffline'), 'error', 5000);
+    } finally {
+      btn.disabled = false;
+    }
   });
 
   $('admPlayBtn').addEventListener('click', () => sendAdminCmd('playPause'));
@@ -1072,7 +1120,8 @@
 
   // Encerramento limpo
   window.addEventListener('pagehide', () => {
-    player.stop();
+    player.destroy();
+    monitor.destroy();
     if (share.active) share.stop();
     renderer.destroy();
   });

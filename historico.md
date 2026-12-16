@@ -1,5 +1,20 @@
 # Histórico de Alterações — Remote Cam
 
+## 2026-12-16 — Auditoria geral: estabilidade, performance e correção de 12 falhas
+
+### Resumo do que foi feito
+- **Admin remoto via Beacon (`js/share.js`, `js/app.js`):** o Host agora publica um beacon criptografado com a chave HMAC do cofre quando entra ao vivo, permitindo que o celular Admin descubra a sala real (`~pubkey`) e senha da sessão com 1 clique em **Conectar à minha câmera**. Também adicionada substituição automática de track (`replaceTrack`) se a câmera do Host reconectar durante a live.
+- **Reconexão e ciclo de vida (`js/player.js`):** `fail()` destrói imediatamente o player anterior antes de agendar reconexão (evitando empilhamento de backoff), `clearTimers()` limpa também `bufferTimer`, e adicionado `destroy()` limpo.
+- **WebGL e interação (`js/render.js`):** `renderLoop` só envia textura à GPU quando há novo frame ou alteração de filtro (pulando quando a aba está oculta), adicionada recuperação de `webglcontextlost`/`webglcontextrestored`, método `ensureCanvasReady()` para o primeiro frame da live com filtros, proteção `try/catch` em `setPointerCapture` e bloqueio de zoom/duplo clique sobre overlays e botões.
+- **Captura e memória (`js/capture.js`):** limite de segurança de 3.600 frames no timelapse (`timelapseLimit`), bloqueio de reentrada durante exportação WebM e parada garantida de tracks de `captureStream` em gravação e timelapse.
+- **Monitoramento e utilitários (`js/monitor.js`, `js/utils.js`, `js/auth.js`):** loop do monitor só processa quando ativo ou com a aba visível, buffers reutilizáveis sem alocações por segundo, sincronização de estado do Wake Lock, `copyText` com fallback seguro, e expiração por tempo no `createRateLimiter` e no `Map` de nonces HMAC.
+- **UX e proteção de erros (`js/app.js`, `js/i18n.js`):** validação de URL pública no compartilhamento, bloqueio de atalhos com modais abertos, proteção contra cliques repetidos no login Admin, encerramento do vídeo quando expulso (`banned`), proteção em `playBtn` para espectadores e novas mensagens traduzidas nos 10 idiomas.
+
+### Arquivos impactados
+- `js/utils.js`, `js/auth.js`, `js/player.js`, `js/render.js`, `js/capture.js`, `js/monitor.js`, `js/share.js`, `js/i18n.js`, `js/app.js`, `tests/core.test.mjs`, `historico.md`
+
+---
+
 ## 2026-12-16 — Mensagens próprias alinhadas à direita como "Você:"
 
 ### Resumo do que foi feito

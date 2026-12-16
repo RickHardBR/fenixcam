@@ -20,8 +20,10 @@
     const events = createEmitter();
 
     let room = null;
+    let beaconRoom = null;
     let role = 'none'; // none | host | viewer
     let activeStream = null;
+    let hostUsesProcessed = false;
     let selfUserId = '';
     let chatAction = null;
     let reactAction = null;
@@ -32,13 +34,23 @@
     let nickState = null;
     let lastOverlay = null;
     const peerNicks = new Map();
+    const pendingTimers = new Set();
     let currentAllowChat = true;
     let currentSlowSec = 0;
     let lastSelfSent = 0;
     let myNickName = 'User';
     let authHmacKey = '';
-    const seenNonces = new Set();
+    const seenNonces = new Map();
     const peerLimiter = createRateLimiter(800); // protecao anti-flood por peer
+
+    function later(fn, ms) {
+      const id = setTimeout(() => {
+        pendingTimers.delete(id);
+        fn();
+      }, ms);
+      pendingTimers.add(id);
+      return id;
+    }
 
     function getNick(userId) {
       if (peerNicks.has(userId)) return peerNicks.get(userId);
@@ -99,7 +111,7 @@
           events.emit('system', { type: 'join', userId, name: known });
         } else {
           joinedPending.add(userId);
-          setTimeout(() => {
+          later(() => {
             if (joinedPending.delete(userId)) {
               events.emit('system', { type: 'join', userId, name: getNick(userId) });
             }
@@ -109,7 +121,7 @@
           r.addStream(activeStream, { target: userId, metadata: { type: 'camera' } }).catch(() => {});
         }
         if (isHost && lastOverlay && overlayAction) {
-          setTimeout(() => {
+          later(() => {
             if (overlayAction) overlayAction.send(lastOverlay, { target: userId }).catch(() => {});
           }, 400);
         }
@@ -195,7 +207,9 @@
       if (!src || !src.captureStream) {
         throw new Error('NO_CAPTURE_STREAM');
       }
-      if (opts.processed) renderer.setForceCanvas(true);
+      hostUsesProcessed = !!opts.processed;
+      if (opts.processed && renderer.ensureCanvasReady) renderer.ensureCanvasReady();
+      else if (opts.processed) renderer.setForceCanvas(true);
       const stream = (opts.processed ? renderer.getSourceElement() : video).captureStream(25);
       activeStream = stream;
 
@@ -213,7 +227,62 @@
       }
       await r.addStream(activeStream, { metadata: { type: 'camera' } });
       const self = await r.getSelf();
+
+      // Beacon criptografado com a chave HMAC do Admin para descoberta automatica pelo celular
+      if (opts.adminBeacon && opts.adminBeacon.roomId && opts.adminBeacon.hmacKey) {
+        try {
+          beaconRoom = trystero.joinRoom(
+            { appId: APP_ID, password: opts.adminBeacon.hmacKey },
+            `beacon-${opts.adminBeacon.roomId}`
+          );
+          await beaconRoom.ready;
+          const liveState = beaconRoom.makeState('live', null);
+          liveState.set({ roomId: self.roomId, password: opts.password || '' }).catch(() => {});
+        } catch (e) { /* falha nao impede a live principal */ }
+      }
       return { roomId: self.roomId, userId: self.userId };
+    }
+
+    async function discoverAdminRoom({ roomId, hmacKey, timeoutMs = 10000 }) {
+      const trystero = await loadTrystero();
+      const br = trystero.joinRoom({ appId: APP_ID, password: hmacKey, identity: 'none' }, `beacon-${roomId}`);
+      const liveState = br.makeState('live', null);
+      return new Promise((resolve, reject) => {
+        let done = false;
+        const finish = (err, val) => {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          br.leave().catch(() => {});
+          if (err) reject(err);
+          else resolve(val);
+        };
+        const timer = setTimeout(() => finish(new Error('ADMIN_ROOM_OFFLINE')), timeoutMs);
+        liveState.onChange((val) => {
+          if (val && val.roomId) {
+            finish(null, { roomId: val.roomId, password: val.password || undefined });
+          }
+        }, { replay: true });
+      });
+    }
+
+    async function refreshHostStream() {
+      if (role !== 'host' || !room || hostUsesProcessed || !video.captureStream) return;
+      let nextStream = null;
+      try {
+        nextStream = video.captureStream(25);
+        const newTrack = nextStream.getVideoTracks()[0];
+        const oldTrack = activeStream && activeStream.getVideoTracks()[0];
+        if (newTrack && oldTrack && oldTrack !== newTrack) {
+          await room.replaceTrack(oldTrack, newTrack);
+          oldTrack.stop();
+          activeStream = nextStream;
+        } else if (nextStream) {
+          nextStream.getTracks().forEach((t) => t.stop());
+        }
+      } catch (e) {
+        if (nextStream) nextStream.getTracks().forEach((t) => t.stop());
+      }
     }
 
     async function joinViewer(opts) {
@@ -227,10 +296,17 @@
     }
 
     async function stop() {
+      pendingTimers.forEach((id) => clearTimeout(id));
+      pendingTimers.clear();
       renderer.setForceCanvas(false);
+      hostUsesProcessed = false;
       if (activeStream) {
         activeStream.getTracks().forEach((t) => t.stop());
         activeStream = null;
+      }
+      if (beaconRoom) {
+        try { await beaconRoom.leave(); } catch (e) { /* ignora */ }
+        beaconRoom = null;
       }
       if (room) {
         try { await room.leave(); } catch (e) { /* ignora */ }
@@ -323,6 +399,8 @@
       on: events.on,
       startHost,
       joinViewer,
+      discoverAdminRoom,
+      refreshHostStream,
       stop,
       sendChat,
       sendReaction,

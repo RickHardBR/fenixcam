@@ -101,7 +101,8 @@
   /** Verifica assinatura e janela de tempo (30s) de um comando recebido. */
   async function verifyCommand(hmacKeyHex, packet, seenNonces) {
     if (!hmacKeyHex || !packet || !packet.sig || !packet.action || !packet.nonce) return false;
-    if (Math.abs(Date.now() - Number(packet.ts || 0)) > 30000) return false;
+    const now = Date.now();
+    if (Math.abs(now - Number(packet.ts || 0)) > 30000) return false;
     if (seenNonces && seenNonces.has(packet.nonce)) return false;
 
     const { subtle } = getSubtle();
@@ -109,8 +110,17 @@
     const key = await subtle.importKey('raw', enc.encode(hmacKeyHex), { name: 'HMAC', hash: 'SHA-256' }, false, ['verify']);
     const ok = await subtle.verify('HMAC', key, fromB64(sig), enc.encode(JSON.stringify(msg)));
     if (ok && seenNonces) {
-      seenNonces.add(packet.nonce);
-      if (seenNonces.size > 200) seenNonces.clear();
+      if (seenNonces instanceof Map) {
+        seenNonces.set(packet.nonce, now);
+        if (seenNonces.size > 100) {
+          for (const [k, ts] of seenNonces) {
+            if (now - ts > 35000) seenNonces.delete(k);
+          }
+        }
+      } else {
+        seenNonces.add(packet.nonce);
+        if (seenNonces.size > 200) seenNonces.clear();
+      }
     }
     return ok;
   }

@@ -93,13 +93,19 @@
     }
   };
 
-  /** Rate limiter por chave (ex.: mensagens por peer). */
+  /** Rate limiter por chave (ex.: mensagens por peer) com limpeza de entradas antigas. */
   function createRateLimiter(minIntervalMs) {
     const last = new Map();
     return function allow(key, now = Date.now(), interval = minIntervalMs) {
       const prev = last.get(key) || 0;
       if (now - prev < interval) return false;
       last.set(key, now);
+      if (last.size > 200) {
+        const cutoff = now - Math.max(interval * 2, 60000);
+        for (const [k, ts] of last) {
+          if (ts < cutoff) last.delete(k);
+        }
+      }
       return true;
     };
   }
@@ -159,10 +165,31 @@
     } catch (e) { /* sem audio */ }
   }
 
+  /** Copia texto com fallback caso Clipboard API nao esteja disponivel. */
+  async function copyText(text) {
+    try {
+      if (root.navigator && root.navigator.clipboard && root.navigator.clipboard.writeText) {
+        await root.navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch (e) { /* tenta fallback */ }
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      return !!ok;
+    } catch (e) { return false; }
+  }
+
   RC.utils = {
     buildUrl, isValidHost, isValidPortPath, isMixedContent, clamp, formatDuration, randomId,
     colorFromString, sanitizeText, store, createRateLimiter, createEmitter, downloadBlob,
-    timestampForFile, toast, beep
+    timestampForFile, toast, beep, copyText
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = RC.utils;
