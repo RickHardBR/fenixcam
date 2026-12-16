@@ -19,6 +19,7 @@
   let isViewer = !!roomParam;
   if (isViewer) document.body.classList.add('viewer');
   if (isObs) document.body.classList.add('obs');
+  if (location.protocol === 'https:') document.body.classList.add('is-https');
 
   // Evita erro de CORS no manifest quando aberto localmente via file://
   if (location.protocol !== 'file:') {
@@ -185,6 +186,7 @@
     const diag = $('diagText');
     const retry = $('diagRetryBtn');
     const diagAdmin = $('diagAdminBtn');
+    const diagDownload = $('diagDownloadBtn');
     const stopOverlayBtn = $('diagStopBtn');
 
     dot.className = 'status-dot';
@@ -192,6 +194,7 @@
     diag.classList.add('hidden');
     retry.classList.add('hidden');
     diagAdmin.classList.add('hidden');
+    diagDownload.classList.add('hidden');
     stopOverlayBtn.classList.add('hidden');
     spinner.classList.remove('hidden');
 
@@ -227,8 +230,12 @@
         diag.classList.remove('hidden');
       }
       if (!isViewer) {
-        if (info.code === 'mixed') diagAdmin.classList.remove('hidden');
-        else retry.classList.remove('hidden');
+        if (info.code === 'mixed') {
+          diagAdmin.classList.remove('hidden');
+          diagDownload.classList.remove('hidden');
+        } else {
+          retry.classList.remove('hidden');
+        }
         stopOverlayBtn.classList.remove('hidden');
       }
     } else if (st === 'paused') {
@@ -246,8 +253,12 @@
       diag.textContent = info.detail ? `${t(diagKey)} (${info.detail})` : t(diagKey);
       diag.classList.remove('hidden');
       if (!isViewer) {
-        if (info.code === 'mixed') diagAdmin.classList.remove('hidden');
-        else retry.classList.remove('hidden');
+        if (info.code === 'mixed') {
+          diagAdmin.classList.remove('hidden');
+          diagDownload.classList.remove('hidden');
+        } else {
+          retry.classList.remove('hidden');
+        }
         stopOverlayBtn.classList.remove('hidden');
       }
     } else {

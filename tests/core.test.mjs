@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
@@ -106,4 +108,15 @@ test('createRateLimiter limpa entradas antigas acima de 200 chaves', () => {
   }
   assert.equal(allow('recent', 100000), true);
   assert.equal(allow('old-0', 100000), true);
+});
+
+test('FenixCam.html standalone existe e nao possui dependencias locais externas', () => {
+  const html = fs.readFileSync(path.resolve('FenixCam.html'), 'utf8');
+  assert.equal(html.includes('href="css/style.css"'), false);
+  assert.equal(html.includes('src="js/'), false);
+  assert.equal(html.includes('href="icons/icon.svg"'), false);
+  assert.ok(html.includes('RC.i18n'));
+  assert.ok(html.includes('RC.createPlayer'));
+  assert.ok(html.includes('RC.createShare'));
+  assert.ok(html.includes('RC.VAULT'));
 });

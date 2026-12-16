@@ -1,5 +1,18 @@
 # Histórico de Alterações — Remote Cam
 
+## 2026-12-16 — Versão portátil em arquivo único (`FenixCam.html`) e botão de download
+
+### Resumo do que foi feito
+- **Build standalone (`scripts/build-standalone.mjs`, `FenixCam.html`):** criado script em Node puro que embute `css/style.css`, `icons/icon.svg` (em Data URI) e todos os scripts `js/*.js` em um único arquivo portátil `FenixCam.html` para abrir direto com dois cliques sem baixar o repositório inteiro.
+- **Botão de download em HTTPS (`index.html`, `css/style.css`, `js/app.js`, `js/i18n.js`):** exibido botão **⬇ App Local** no cabeçalho e na tela de aviso de Mixed Content quando acessado via HTTPS, permitindo baixar o `FenixCam.html` em 1 clique.
+- **Notificação portátil (`js/monitor.js`):** ícone de notificação obtido dinamicamente do `<link rel="icon">` para funcionar também dentro do arquivo único.
+- **Testes e documentação (`tests/core.test.mjs`, `README.md`):** adicionado teste validando a autossuficiência do `FenixCam.html` e atualizado o guia de uso.
+
+### Arquivos impactados
+- `scripts/build-standalone.mjs`, `FenixCam.html`, `index.html`, `css/style.css`, `js/monitor.js`, `js/app.js`, `js/i18n.js`, `tests/core.test.mjs`, `README.md`, `historico.md`
+
+---
+
 ## 2026-12-16 — Auditoria geral: estabilidade, performance e correção de 12 falhas
 
 ### Resumo do que foi feito

@@ -56,7 +56,9 @@
     function notifyUser(title, body) {
       if (soundAlert) beep(740, 0.2, 0.12);
       if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-        try { new Notification(title, { body, icon: 'icons/icon.svg' }); } catch (e) { /* ignora */ }
+        const link = typeof document !== 'undefined' ? document.querySelector('link[rel="icon"]') : null;
+        const icon = link ? link.href : undefined;
+        try { new Notification(title, icon ? { body, icon } : { body }); } catch (e) { /* ignora */ }
       }
     }
 

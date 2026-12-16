@@ -428,6 +428,7 @@ kbd {
 body.viewer .host-only { display: none !important; }
 body:not(.viewer) .viewer-only { display: none !important; }
 body:not(.is-admin) .admin-only { display: none !important; }
+body:not(.is-https) .https-only { display: none !important; }
 body.is-admin #adminBtn { border-color: var(--success); color: var(--success); }
 
 /* ---------- Modo OBS ---------- */

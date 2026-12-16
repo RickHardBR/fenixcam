@@ -6,12 +6,17 @@ Visualizador moderno para câmera de impressoras 3D (Anycubic Kobra em Modo LAN 
 
 ## Como usar
 
-### 1. Assistir localmente
-1. Ative o **Modo LAN** na impressora e inicie a câmera no **Anycubic Slicer / Next**.
-2. Abra [index.html](index.html) (ou [Remote-cam.html](Remote-cam.html), que redireciona para o novo app) no navegador.
-3. Informe o IP da impressora e porta/caminho (padrão: `18088/flv`).
+### 1. Assistir localmente (em 1 único arquivo portátil!)
+Você **não** precisa baixar o repositório inteiro nem instalar nada:
 
-> **Atenção (Mixed Content):** se você hospedar esta página em **HTTPS** (ex.: GitHub Pages), os navegadores bloqueiam streams locais em **HTTP** (`http://192.168...`). Para assistir localmente à impressora, abra o `index.html` diretamente pelo arquivo (`file://`) ou em um servidor local `http://localhost`.
+1. Baixe apenas o arquivo **[FenixCam.html](FenixCam.html)** (pelo botão **⬇ App Local** no site hospedado em HTTPS ou clicando em *Download raw file* aqui no GitHub).
+2. Ative o **Modo LAN** na impressora e inicie a câmera no **Anycubic Slicer / Next**.
+3. Dê dois cliques no `FenixCam.html` baixado para abrir direto no navegador (`file://`).
+4. Informe o IP da impressora e porta/caminho (padrão: `18088/flv`).
+
+> **Por que usar o arquivo local para a impressora?** Navegadores bloqueiam por segurança (*Mixed Content*) quando um site em **HTTPS** (Vercel/GitHub Pages) tenta acessar um endereço **HTTP** da rede local (`http://192.168...`). O `FenixCam.html` portátil em `file://` contorna isso em Windows, macOS e Linux sem avisos de antivírus/SmartScreen.
+>
+> **Para desenvolvedores:** após editar `index.html`, `css/` ou `js/`, execute `node scripts/build-standalone.mjs` para regenerar o `FenixCam.html`.
 
 ### 2. Compartilhar ao vivo pela web (P2P, grátis e sem servidor)
 O navegador que assiste localmente atua como **Host**:
