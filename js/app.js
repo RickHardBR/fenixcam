@@ -632,12 +632,12 @@
       div.className = 'msg system';
       div.textContent = item.system;
     } else {
-      div.className = 'msg';
+      div.className = item.self ? 'msg self' : 'msg';
       const tm = document.createElement('span');
       tm.className = 'time';
       tm.textContent = new Date(item.time || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       div.appendChild(tm);
-      if (item.fromHost) {
+      if (item.fromHost && !item.self) {
         const tag = document.createElement('span');
         tag.className = 'host-tag';
         tag.textContent = t('chat.hostTag');
@@ -645,8 +645,8 @@
       }
       const who = document.createElement('span');
       who.className = 'who';
-      who.style.color = colorFromString(item.userId || item.name);
-      who.textContent = `${item.name}:`;
+      who.style.color = item.self ? 'var(--orange)' : colorFromString(item.userId || item.name);
+      who.textContent = `${item.self ? t('chat.you') : item.name}: `;
       div.appendChild(who);
       div.appendChild(document.createTextNode(item.text));
     }

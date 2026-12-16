@@ -1,5 +1,15 @@
 # Histórico de Alterações — Remote Cam
 
+## 2026-12-16 — Mensagens próprias alinhadas à direita como "Você:"
+
+### Resumo do que foi feito
+- **Chat (`css/style.css`, `js/app.js`, `js/i18n.js`):** mensagens enviadas pelo próprio usuário agora aparecem alinhadas à direita em balão laranja com o rótulo `"Você:"` (traduzido nos 10 idiomas), enquanto mensagens recebidas ficam à esquerda.
+
+### Arquivos impactados
+- `css/style.css`, `js/app.js`, `js/i18n.js`, `historico.md`
+
+---
+
 ## 2026-12-16 — Blindagem completa do modal de entrada do espectador
 
 ### Resumo do que foi feito
