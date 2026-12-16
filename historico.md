@@ -1,5 +1,15 @@
 # Histórico de Alterações — Remote Cam
 
+## 2026-12-16 — Sincronização de marca d'água, relógio e rotação com espectadores
+
+### Resumo do que foi feito
+- **Sincronização P2P (`js/share.js`, `js/app.js`):** o estado `roomMeta` (limite ampliado para 64 KB) agora sincroniza marca d'água (texto + imagem WebP/PNG compactada até 140px), relógio e rotação/espelhamento do Host para todos os espectadores em tempo real (inclusive quem entra depois).
+
+### Arquivos impactados
+- `js/share.js`, `js/app.js`, `historico.md`
+
+---
+
 ## 2026-12-16 — Correção do Picture-in-Picture e rotação 90°/270°
 
 ### Resumo do que foi feito

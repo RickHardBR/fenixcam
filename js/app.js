@@ -408,6 +408,18 @@
 
   let watermarkDataUrl = '';
 
+  function getBroadcastMeta() {
+    const o = renderer.options;
+    return {
+      watermark: $('ovWatermarkInput').value.trim(),
+      watermarkImg: watermarkDataUrl || '',
+      clock: $('ovClockChk').checked,
+      rotation: o.rotation || 0,
+      flipH: !!o.flipH,
+      flipV: !!o.flipV
+    };
+  }
+
   function saveImagePrefs() {
     const key = `img:${activeProfileId || 'viewer'}`;
     store.set(key, {
@@ -418,6 +430,7 @@
       watermark: $('ovWatermarkInput').value,
       watermarkImg: watermarkDataUrl
     });
+    if (share.role === 'host') share.updateMeta(getBroadcastMeta());
   }
 
   function loadImagePrefs() {
@@ -494,13 +507,14 @@
     reader.onload = () => {
       const img = new Image();
       img.onload = () => {
-        const maxW = 240;
+        const maxW = 140;
         const scale = img.width > maxW ? maxW / img.width : 1;
         const c = document.createElement('canvas');
         c.width = Math.max(1, Math.round(img.width * scale));
         c.height = Math.max(1, Math.round(img.height * scale));
         c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-        watermarkDataUrl = c.toDataURL('image/png');
+        const webp = c.toDataURL('image/webp', 0.88);
+        watermarkDataUrl = webp.startsWith('data:image/webp') ? webp : c.toDataURL('image/png');
         applyOverlays();
         saveImagePrefs();
       };
@@ -714,6 +728,20 @@
   share.on('chat', appendChat);
   share.on('reaction', ({ emoji }) => spawnReaction(emoji));
   share.on('stream', (remoteStream) => player.setStream(remoteStream));
+  share.on('meta', (meta) => {
+    if (share.role !== 'viewer') return;
+    if (meta.watermark !== undefined) $('ovWatermarkInput').value = meta.watermark || '';
+    if (meta.watermarkImg !== undefined) watermarkDataUrl = meta.watermarkImg || '';
+    if (meta.clock !== undefined) $('ovClockChk').checked = !!meta.clock;
+    applyOverlays();
+    if (meta.rotation !== undefined || meta.flipH !== undefined || meta.flipV !== undefined) {
+      renderer.setOptions({
+        rotation: meta.rotation ?? renderer.options.rotation,
+        flipH: meta.flipH ?? renderer.options.flipH,
+        flipV: meta.flipV ?? renderer.options.flipV
+      });
+    }
+  });
   share.on('error', (err) => {
     if (err.code === 'room-full') toast(t('toast.roomFull'), 'error');
     else if (err.code === 'decrypt-failed') {
@@ -733,6 +761,7 @@
         maxUsers: Number($('shareMax').value) || 8,
         processed: $('shareProcessed').checked,
         nick: $('nickInput').value.trim() || (adminSession ? adminSession.nick : 'Host'),
+        meta: getBroadcastMeta(),
         turnUrl: $('turnUrl').value.trim(),
         turnUser: $('turnUser').value.trim(),
         turnPass: $('turnPass').value

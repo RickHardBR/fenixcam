@@ -62,7 +62,7 @@
       chatAction = r.makeAction('chat');
       reactAction = r.makeAction('react');
       cmdAction = r.makeAction('cmd');
-      roomMeta = r.makeState('meta', { allowChat: true, slowSec: 0 });
+      roomMeta = r.makeState('meta', { allowChat: true, slowSec: 0 }, { maxBytes: 65536 });
       nickState = r.makeUserState('nick', { name: sanitizeText(myNick || 'User', 24) || 'User' });
 
       r.getSelf().then((info) => {
@@ -99,7 +99,7 @@
         if (!meta) return;
         currentAllowChat = meta.allowChat !== false;
         currentSlowSec = Number(meta.slowSec) || 0;
-        events.emit('meta', { allowChat: currentAllowChat, slowSec: currentSlowSec });
+        events.emit('meta', { ...meta, allowChat: currentAllowChat, slowSec: currentSlowSec });
       }, { replay: true });
 
       chatAction.onMessage((data, ctx) => {
@@ -154,6 +154,7 @@
       role = 'host';
       wireRoom(r, true, opts.nick || 'Host');
       await r.ready;
+      if (opts.meta) roomMeta.set((prev) => ({ ...(prev || {}), ...opts.meta })).catch(() => {});
       await r.addStream(activeStream, { metadata: { type: 'camera' } });
       const self = await r.getSelf();
       return { roomId: self.roomId, userId: self.userId };
