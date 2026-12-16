@@ -379,6 +379,21 @@
     </div>
   </div>
 
+  <!-- Modal de senha da sala (espectador) -->
+  <div class="modal" id="roomPassModal" role="dialog" aria-modal="true" aria-labelledby="roomPassTitle">
+    <div class="modal-content">
+      <div>
+        <h2 class="modal-title" id="roomPassTitle" data-i18n="share.passPromptTitle"></h2>
+        <p class="muted" data-i18n="share.passPromptDesc"></p>
+      </div>
+      <div class="field"><label for="roomPassInput" data-i18n="share.password"></label><input class="form-input" id="roomPassInput" type="password" autocomplete="off"></div>
+      <div class="warn-box hidden" id="roomPassError" role="alert"></div>
+      <div class="button-group">
+        <button class="btn btn-primary" id="roomPassBtn" data-i18n="share.passPromptBtn"></button>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal de atalhos -->
   <div class="modal" id="shortcutsModal" role="dialog" aria-modal="true" aria-labelledby="shortcutsTitle">
     <div class="modal-content">

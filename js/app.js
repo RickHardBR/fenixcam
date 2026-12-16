@@ -544,6 +544,7 @@
     const base = ($('shareViewerUrl').value.trim() || (location.origin + location.pathname));
     const u = new URL(base, location.href);
     u.searchParams.set('room', roomId);
+    if ($('sharePassword').value) u.searchParams.set('pw', '1');
     const obs = new URL(u.toString());
     obs.searchParams.set('obs', '1');
     return { shareUrl: u.toString(), obsUrl: obs.toString() };
@@ -665,7 +666,10 @@
   share.on('stream', (remoteStream) => player.setStream(remoteStream));
   share.on('error', (err) => {
     if (err.code === 'room-full') toast(t('toast.roomFull'), 'error');
-    else if (err.code === 'decrypt-failed') toast(t('toast.wrongPass'), 'error');
+    else if (err.code === 'decrypt-failed') {
+      toast(t('toast.wrongPass'), 'error');
+      if (isViewer) openRoomPassModal(true);
+    }
     else if (err.code === 'banned') { toast(t('chat.kicked'), 'error'); share.stop(); }
   });
 
@@ -969,14 +973,40 @@
     renderer.destroy();
   });
 
+  // ---------- Modal de senha da sala (espectador) ----------
+  function openRoomPassModal(showErr) {
+    $('roomPassError').textContent = t('toast.wrongPass');
+    $('roomPassError').classList.toggle('hidden', !showErr);
+    $('roomPassInput').value = '';
+    $('roomPassModal').classList.add('open');
+    $('roomPassInput').focus();
+  }
+
+  function joinAsViewer(password) {
+    renderPlayerState('connecting');
+    share.joinViewer({ roomId: roomParam, password: password || undefined, nick: $('nickInput').value.trim() || 'Viewer' })
+      .catch((e) => toast(e.message, 'error'));
+  }
+
+  $('roomPassBtn').addEventListener('click', () => {
+    const pw = $('roomPassInput').value;
+    if (!pw) return;
+    closeModals();
+    joinAsViewer(pw);
+  });
+  $('roomPassInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('roomPassBtn').click(); });
+
   // ---------- Inicializacao ----------
   if (isViewer) {
     loadImagePrefs();
     openTab('chat');
-    renderPlayerState('connecting');
     const pass = params.get('pass') || undefined;
-    share.joinViewer({ roomId: roomParam, password: pass, nick: $('nickInput').value.trim() || 'Viewer' })
-      .catch((e) => toast(e.message, 'error'));
+    if (params.get('pw') === '1' && !pass) {
+      renderPlayerState('idle');
+      openRoomPassModal(false);
+    } else {
+      joinAsViewer(pass);
+    }
   } else if (location.protocol === 'https:' && !profiles.length) {
     // Em HTTPS (GitHub Pages) sem perfil HTTPS salvo, evita abrir modal de IP HTTP bloqueado
     loadImagePrefs();

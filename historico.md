@@ -1,5 +1,15 @@
 # Histórico de Alterações — Remote Cam
 
+## 2026-12-16 — Modal de senha da sala para espectadores
+
+### Resumo do que foi feito
+- **Correção (`index.html`, `js/app.js`, `js/i18n.js`):** adicionado o modal `#roomPassModal` para solicitar a senha da sala ao espectador quando o link possuir `&pw=1` ou quando ocorrer `decrypt-failed` (evitando tentativa automática sem senha).
+
+### Arquivos impactados
+- `index.html`, `js/app.js`, `js/i18n.js`, `historico.md`
+
+---
+
 ## 2026-12-16 — Atalho Admin P2P no aviso de Mixed Content
 
 ### Resumo do que foi feito
