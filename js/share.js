@@ -27,9 +27,11 @@
     let reactAction = null;
     let cmdAction = null;
     let overlayAction = null;
+    let helloAction = null;
     let roomMeta = null;
     let nickState = null;
     let lastOverlay = null;
+    const peerNicks = new Map();
     let currentAllowChat = true;
     let currentSlowSec = 0;
     let lastSelfSent = 0;
@@ -39,6 +41,7 @@
     const peerLimiter = createRateLimiter(800); // protecao anti-flood por peer
 
     function getNick(userId) {
+      if (peerNicks.has(userId)) return peerNicks.get(userId);
       if (!nickState) return userId ? userId.slice(0, 6) : 'Anon';
       const data = nickState.get(userId);
       return (data && data.name) || (userId ? userId.slice(0, 6) : 'Anon');
@@ -63,13 +66,16 @@
 
     function wireRoom(r, isHost, myNick) {
       room = r;
+      peerNicks.clear();
       myNickName = sanitizeText(myNick || 'User', 24) || 'User';
       chatAction = r.makeAction('chat');
       reactAction = r.makeAction('react');
       cmdAction = r.makeAction('cmd');
       overlayAction = r.makeAction('overlay');
+      helloAction = r.makeAction('hello');
       roomMeta = r.makeState('meta', { allowChat: true, slowSec: 0 });
-      nickState = r.makeUserState('nick', { name: myNickName });
+      nickState = r.makeUserState('nick', { name: '' });
+      nickState.set({ name: myNickName }).catch(() => {});
 
       r.getSelf().then((info) => {
         selfUserId = info.userId;
@@ -87,16 +93,17 @@
       const joinedPending = new Set();
       r.onUserJoin(({ userId }) => {
         emitUsers();
-        const nickNow = nickState && nickState.get(userId);
-        if (nickNow && nickNow.name) {
-          events.emit('system', { type: 'join', userId, name: nickNow.name });
+        if (helloAction) helloAction.send({ name: myNickName }, { target: userId }).catch(() => {});
+        const known = peerNicks.get(userId) || (nickState && nickState.get(userId) && nickState.get(userId).name);
+        if (known) {
+          events.emit('system', { type: 'join', userId, name: known });
         } else {
           joinedPending.add(userId);
           setTimeout(() => {
             if (joinedPending.delete(userId)) {
               events.emit('system', { type: 'join', userId, name: getNick(userId) });
             }
-          }, 900);
+          }, 1200);
         }
         if (isHost && activeStream) {
           r.addStream(activeStream, { target: userId, metadata: { type: 'camera' } }).catch(() => {});
@@ -110,17 +117,28 @@
 
       r.onUserLeave(({ userId }) => {
         joinedPending.delete(userId);
+        const leftName = getNick(userId);
+        peerNicks.delete(userId);
         emitUsers();
-        events.emit('system', { type: 'leave', userId, name: getNick(userId) });
+        events.emit('system', { type: 'leave', userId, name: leftName });
+      });
+
+      const handleRemoteNick = (userId, rawName) => {
+        const clean = sanitizeText(rawName, 24);
+        if (!clean) return;
+        peerNicks.set(userId, clean);
+        emitUsers();
+        if (joinedPending.delete(userId)) {
+          events.emit('system', { type: 'join', userId, name: clean });
+        }
+      };
+
+      helloAction.onMessage((data, ctx) => {
+        if (data && data.name) handleRemoteNick(ctx.userId, data.name);
       });
 
       nickState.onChange((val, { userId, self }) => {
-        if (!self) {
-          emitUsers();
-          if (joinedPending.delete(userId) && val && val.name) {
-            events.emit('system', { type: 'join', userId, name: val.name });
-          }
-        }
+        if (!self && val && val.name) handleRemoteNick(userId, val.name);
       });
 
       roomMeta.onChange((meta) => {
@@ -223,9 +241,11 @@
       reactAction = null;
       cmdAction = null;
       overlayAction = null;
+      helloAction = null;
       roomMeta = null;
       nickState = null;
       lastOverlay = null;
+      peerNicks.clear();
       events.emit('stopped');
     }
 
@@ -261,6 +281,7 @@
       const clean = sanitizeText(name, 24) || 'User';
       myNickName = clean;
       if (nickState) nickState.set({ name: clean }).catch(() => {});
+      if (helloAction) helloAction.send({ name: clean }).catch(() => {});
     }
 
     function updateMeta(patch) {

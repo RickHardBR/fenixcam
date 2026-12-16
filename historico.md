@@ -1,5 +1,16 @@
 # Histórico de Alterações — Remote Cam
 
+## 2026-12-16 — Correção definitiva de apelidos entre Host e espectadores
+
+### Resumo do que foi feito
+- **Causa (`js/share.js`):** no Trystero, `makeUserState('nick', { name: myNickName })` usava `initialValue` local como fallback em `get(userId)` enquanto o estado remoto não chegava, fazendo o Host ler seu próprio apelido para espectadores recém-conectados; além disso, `initialValue` não é propagado sem `.set()`.
+- **Correção (`js/share.js`):** inicializado `makeUserState('nick', { name: '' })`, chamado `nickState.set({ name: myNickName })` explicitamente e adicionado canal direto `helloAction` (`peerNicks` Map) enviado no `onUserJoin`.
+
+### Arquivos impactados
+- `js/share.js`, `historico.md`
+
+---
+
 ## 2026-12-16 — Identidade única para espectadores e nome no payload do chat
 
 ### Resumo do que foi feito
