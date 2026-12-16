@@ -1,5 +1,16 @@
 # Histórico de Alterações — Remote Cam
 
+## 2026-12-16 — Ajuste de texto da legenda da URL pública nos 10 idiomas
+
+### Resumo do que foi feito
+- **Legenda e rótulo (`js/i18n.js`):** removido o texto enganoso *"Deixe vazio..."* e o *"(opcional)"* de `share.viewerUrl` / `share.viewerUrlHint` em todos os 10 idiomas, deixando explícito que `fenixcam.vercel.app` já vem pronto para uso e só deve ser alterado caso o usuário hospede uma página HTTPS própria.
+- **Build e testes (`FenixCam.html`):** `node scripts/build-standalone.mjs` gerou `FenixCam.html` (299.1 KB) sem erros; verificação `vm.Script` aprovada em todos os `js/*.js` e nos 10 scripts inline; `node --test tests/core.test.mjs` concluído com **13/13 testes aprovados** (`0` falhas).
+
+### Arquivos impactados
+- `js/i18n.js`, `FenixCam.html`, `historico.md`
+
+---
+
 ## 2026-12-16 — URL pública HTTPS padrão (`https://fenixcam.vercel.app/`)
 
 ### Resumo do que foi feito
