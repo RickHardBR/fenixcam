@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Remote Cam - 3D Printer Live</title>
+  <meta name="description" content="Live 3D printer camera viewer with P2P sharing, chat, timelapse and image enhancement.">
+  <meta name="theme-color" content="#0b1120">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="bg-animation" aria-hidden="true"></div>
+
+  <!-- Header -->
+  <header class="header">
+    <div class="header-content">
+      <div class="logo">
+        <div class="logo-icon" aria-hidden="true">📷</div>
+        <div class="logo-text">Remote Cam</div>
+      </div>
+      <div class="header-actions">
+        <span class="pill live-badge hidden" id="liveBadge" aria-live="polite">
+          <span class="status-dot"></span>
+          <span data-i18n="share.liveTag">AO VIVO</span>
+          <span id="liveViewers">👁 0</span>
+        </span>
+        <span class="pill" role="status" aria-live="polite">
+          <span class="status-dot" id="connectionDot"></span>
+          <span id="connectionStatus" data-i18n="status.disconnected">Desconectado</span>
+        </span>
+        <select class="select-sm host-only" id="profileSelect" data-i18n-title="config.profile" aria-label="Profile"></select>
+        <select class="select-sm" id="langSelect" data-i18n-title="lang.label" aria-label="Language"></select>
+        <button class="icon-btn" id="themeBtn" data-i18n-title="btn.theme" data-i18n-aria="btn.theme">🌓</button>
+        <button class="icon-btn" id="shortcutsBtn" data-i18n-title="btn.shortcuts" data-i18n-aria="btn.shortcuts">⌨️</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="main-col">
+      <!-- Passos de configuracao -->
+      <section class="card setup-card host-only" id="setupCard">
+        <div class="setup-head">
+          <div>
+            <div class="setup-title" data-i18n="setup.title">🚀 Configuração</div>
+            <div class="setup-sub" data-i18n="setup.subtitle">Siga os passos para conectar a câmera da impressora:</div>
+          </div>
+          <button class="link-btn" id="toggleStepsBtn" aria-expanded="true" data-i18n="setup.hide">🔼 Ocultar passos</button>
+        </div>
+        <div class="steps-grid" id="stepsGrid">
+          <button class="step-card" id="step1" data-step="1">
+            <span class="step-number">1</span>
+            <span><span class="step-title" data-i18n="setup.s1.t"></span><span class="step-description" data-i18n="setup.s1.d"></span></span>
+          </button>
+          <button class="step-card" id="step2" data-step="2">
+            <span class="step-number">2</span>
+            <span><span class="step-title" data-i18n="setup.s2.t"></span><span class="step-description" data-i18n="setup.s2.d"></span></span>
+          </button>
+          <button class="step-card" id="step3" data-step="3">
+            <span class="step-number">3</span>
+            <span><span class="step-title" data-i18n="setup.s3.t"></span><span class="step-description" data-i18n="setup.s3.d"></span></span>
+          </button>
+          <button class="step-card" id="step4" data-step="4" disabled>
+            <span class="step-number">4</span>
+            <span><span class="step-title" data-i18n="setup.s4.t"></span><span class="step-description" data-i18n="setup.s4.d"></span></span>
+          </button>
+        </div>
+        <p class="muted" style="margin-top:0.6rem" data-i18n="setup.note"></p>
+      </section>
+
+      <!-- Palco do video -->
+      <section class="stage" id="stage" aria-label="Video">
+        <div class="viewport" id="viewport">
+          <video id="videoElement" muted playsinline autoplay disablepictureinpicture="false"></video>
+          <canvas id="canvasElement" class="hidden"></canvas>
+        </div>
+        <div class="overlay overlay-grid hidden" id="ovGrid"></div>
+        <div class="overlay overlay-crosshair hidden" id="ovCross"></div>
+        <div class="overlay-clock hidden" id="ovClock"></div>
+        <div class="overlay-watermark hidden" id="ovWatermark"></div>
+        <div class="hud-badge rec hidden" id="hudRec">⏺ <span id="hudRecTime">00:00</span></div>
+        <div class="hud-badge hidden" id="hudTl" style="top:2.6rem">⏱ <span id="hudTlText"></span></div>
+        <div class="hud-badge hud-zoom hidden" id="hudZoom">🔍 <span id="hudZoomText">1.0x</span></div>
+        <div class="overlay reactions-layer" id="reactionsLayer"></div>
+        <div class="overlay chat-overlay hidden" id="chatOverlay"></div>
+        <div class="loading-indicator" id="loadingIndicator">
+          <div class="spinner" id="loadingSpinner"></div>
+          <div id="loadingText" data-i18n="status.connecting">Conectando à câmera...</div>
+          <div class="diag hidden" id="diagText"></div>
+          <button class="btn btn-primary hidden" id="diagRetryBtn" data-i18n="btn.reconnect">Reconectar</button>
+        </div>
+      </section>
+
+      <!-- Controles e estatisticas -->
+      <section class="card controls-card">
+        <div class="toolbar" role="toolbar" aria-label="Controls">
+          <button class="control-btn" id="playBtn" data-i18n-tip="btn.pause" data-i18n-aria="btn.pause">⏸</button>
+          <button class="control-btn host-only" id="reconnectBtn" data-i18n-tip="btn.reconnect" data-i18n-aria="btn.reconnect">🔄</button>
+          <button class="control-btn" id="fullscreenBtn" data-i18n-tip="btn.fullscreen" data-i18n-aria="btn.fullscreen">⛶</button>
+          <button class="control-btn" id="pipBtn" data-i18n-tip="btn.pip" data-i18n-aria="btn.pip">🗗</button>
+          <button class="control-btn" id="snapshotBtn" data-i18n-tip="btn.snapshot" data-i18n-aria="btn.snapshot">📸</button>
+          <button class="control-btn" id="recordBtn" data-i18n-tip="btn.record" data-i18n-aria="btn.record">⏺</button>
+          <button class="control-btn" id="timelapseBtn" data-i18n-tip="btn.timelapse" data-i18n-aria="btn.timelapse">⏱</button>
+          <button class="control-btn" id="rotateBtn" data-i18n-tip="btn.rotate" data-i18n-aria="btn.rotate">⟳</button>
+          <button class="control-btn" id="zoomResetBtn" data-i18n-tip="btn.resetZoom" data-i18n-aria="btn.resetZoom">🔍</button>
+          <button class="control-btn host-only" id="configBtn" data-i18n-tip="btn.config" data-i18n-aria="btn.config">⚙️</button>
+          <button class="control-btn" id="toggleLogBtn" data-i18n-tip="btn.log" data-i18n-aria="btn.log">📋</button>
+        </div>
+        <div class="status-grid">
+          <div class="status-card"><div class="status-label" data-i18n="stats.status"></div><div class="status-value" id="statusText">-</div></div>
+          <div class="status-card"><div class="status-label" data-i18n="stats.fps"></div><div class="status-value" id="fpsStatus">-</div></div>
+          <div class="status-card"><div class="status-label" data-i18n="stats.resolution"></div><div class="status-value" id="resStatus">-</div></div>
+          <div class="status-card"><div class="status-label" data-i18n="stats.speed"></div><div class="status-value" id="speedStatus">-</div></div>
+          <div class="status-card"><div class="status-label" data-i18n="stats.buffer"></div><div class="status-value" id="latencyStatus">-</div></div>
+          <div class="status-card"><div class="status-label" data-i18n="stats.dropped"></div><div class="status-value" id="droppedStatus">-</div></div>
+          <div class="status-card"><div class="status-label" data-i18n="stats.uptime"></div><div class="status-value" id="uptimeStatus">-</div></div>
+          <div class="status-card host-only"><div class="status-label" data-i18n="stats.url"></div><div class="status-value" id="urlStatus" style="font-size:0.72rem">-</div></div>
+        </div>
+      </section>
+
+      <section class="debug-log hidden" id="debugLog" aria-live="off"></section>
+    </div>
+
+    <!-- Painel lateral -->
+    <aside class="card side" id="sidePanel">
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" id="tab-chat" aria-controls="panel-chat" aria-selected="true">💬 <span data-i18n="tabs.chat"></span><span class="badge hidden" id="chatBadge">0</span></button>
+        <button class="tab" role="tab" id="tab-image" aria-controls="panel-image" aria-selected="false">🎨 <span data-i18n="tabs.image"></span></button>
+        <button class="tab host-only" role="tab" id="tab-share" aria-controls="panel-share" aria-selected="false">📡 <span data-i18n="tabs.share"></span></button>
+        <button class="tab" role="tab" id="tab-monitor" aria-controls="panel-monitor" aria-selected="false">🤖 <span data-i18n="tabs.monitor"></span></button>
+      </div>
+
+      <!-- Chat -->
+      <div class="tab-panel chat-panel" role="tabpanel" id="panel-chat">
+        <div class="chat-head">
+          <span id="chatState" data-i18n="chat.notLive"></span>
+          <span id="chatViewers"></span>
+        </div>
+        <div class="chat-list" id="chatList" aria-live="polite"></div>
+        <div class="reaction-bar" id="reactionBar">
+          <button data-emoji="🔥" aria-label="🔥">🔥</button>
+          <button data-emoji="👏" aria-label="👏">👏</button>
+          <button data-emoji="😍" aria-label="😍">😍</button>
+          <button data-emoji="😱" aria-label="😱">😱</button>
+          <button data-emoji="🍝" aria-label="🍝">🍝</button>
+          <button data-emoji="🚀" aria-label="🚀">🚀</button>
+          <button data-emoji="❤️" aria-label="❤️">❤️</button>
+        </div>
+        <div class="row" style="padding:0 0.9rem">
+          <input class="form-input" id="nickInput" maxlength="24" data-i18n-placeholder="chat.nickname" data-i18n-aria="chat.nickname">
+          <label class="check" style="flex:0 0 auto"><input type="checkbox" id="chatSound"> <span data-i18n="chat.sound"></span></label>
+        </div>
+        <form class="chat-form" id="chatForm" autocomplete="off">
+          <input class="form-input" id="chatInput" maxlength="300" data-i18n-placeholder="chat.placeholder" data-i18n-aria="chat.placeholder" disabled>
+          <button class="btn btn-primary" id="chatSend" type="submit" data-i18n="chat.send" disabled></button>
+        </form>
+      </div>
+
+      <!-- Imagem -->
+      <div class="tab-panel" role="tabpanel" id="panel-image" hidden>
+        <div class="row" style="justify-content:space-between">
+          <span class="section-title" data-i18n="image.adjust"></span>
+          <span class="muted" id="rendererInfo"></span>
+        </div>
+        <div class="field"><label for="imgBrightness"><span data-i18n="image.brightness"></span><output id="outBrightness"></output></label><input type="range" id="imgBrightness" min="-0.5" max="0.5" step="0.01"></div>
+        <div class="field"><label for="imgContrast"><span data-i18n="image.contrast"></span><output id="outContrast"></output></label><input type="range" id="imgContrast" min="0.5" max="2" step="0.01"></div>
+        <div class="field"><label for="imgSaturation"><span data-i18n="image.saturation"></span><output id="outSaturation"></output></label><input type="range" id="imgSaturation" min="0" max="2" step="0.01"></div>
+        <div class="field"><label for="imgGamma"><span data-i18n="image.gamma"></span><output id="outGamma"></output></label><input type="range" id="imgGamma" min="0.4" max="2.5" step="0.01"></div>
+        <div class="field"><label for="imgHue"><span data-i18n="image.hue"></span><output id="outHue"></output></label><input type="range" id="imgHue" min="-180" max="180" step="1"></div>
+        <div class="field"><label for="imgSharpness"><span data-i18n="image.sharpness"></span><output id="outSharpness"></output></label><input type="range" id="imgSharpness" min="0" max="1" step="0.01"></div>
+        <label class="check"><input type="checkbox" id="imgNight"> <span data-i18n="image.night"></span></label>
+        <label class="check"><input type="checkbox" id="imgDenoise"> <span data-i18n="image.denoise"></span></label>
+
+        <span class="section-title" data-i18n="image.orientation"></span>
+        <div class="row">
+          <select class="form-select" id="imgRotation" data-i18n-aria="image.rotation">
+            <option value="0">0°</option><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option>
+          </select>
+          <label class="check"><input type="checkbox" id="imgFlipH"> <span data-i18n="image.flipH"></span></label>
+          <label class="check"><input type="checkbox" id="imgFlipV"> <span data-i18n="image.flipV"></span></label>
+        </div>
+
+        <span class="section-title" data-i18n="image.overlays"></span>
+        <div class="row">
+          <label class="check"><input type="checkbox" id="ovGridChk"> <span data-i18n="image.grid"></span></label>
+          <label class="check"><input type="checkbox" id="ovCrossChk"> <span data-i18n="image.crosshair"></span></label>
+          <label class="check"><input type="checkbox" id="ovClockChk"> <span data-i18n="image.clock"></span></label>
+        </div>
+        <input class="form-input" id="ovWatermarkInput" maxlength="40" data-i18n-placeholder="image.watermarkPh" data-i18n-aria="image.watermarkPh">
+        <button class="btn btn-secondary" id="imgResetBtn" data-i18n="image.reset"></button>
+
+        <span class="section-title" data-i18n="image.capture"></span>
+        <div class="row">
+          <div class="field"><label for="tlInterval" data-i18n="image.tlInterval"></label>
+            <select class="form-select" id="tlInterval">
+              <option value="2">2 s</option><option value="5">5 s</option><option value="10">10 s</option><option value="30">30 s</option><option value="60">60 s</option>
+            </select>
+          </div>
+          <div class="field"><label for="tlFps" data-i18n="image.tlFps"></label>
+            <select class="form-select" id="tlFps"><option>15</option><option>24</option><option>30</option><option>60</option></select>
+          </div>
+        </div>
+        <p class="muted" data-i18n="image.tlHint"></p>
+      </div>
+
+      <!-- Transmitir -->
+      <div class="tab-panel host-only" role="tabpanel" id="panel-share" hidden>
+        <p class="muted" data-i18n="share.desc"></p>
+        <div class="warn-box hidden" id="shareFileWarn" data-i18n="share.fileWarning"></div>
+        <div class="field"><label for="shareViewerUrl" data-i18n="share.viewerUrl"></label>
+          <input class="form-input" id="shareViewerUrl" placeholder="https://usuario.github.io/remote-cam/">
+          <span class="muted" data-i18n="share.viewerUrlHint"></span>
+        </div>
+        <div class="row">
+          <div class="field"><label for="sharePassword" data-i18n="share.password"></label><input class="form-input" id="sharePassword" type="password" maxlength="64" data-i18n-placeholder="share.passwordPh" autocomplete="new-password"></div>
+          <div class="field" style="flex:0 0 90px"><label for="shareMax" data-i18n="share.maxViewers"></label><input class="form-input" id="shareMax" type="number" min="1" max="30" value="8"></div>
+        </div>
+        <label class="check"><input type="checkbox" id="shareProcessed" checked> <span data-i18n="share.processed"></span></label>
+        <button class="btn btn-live" id="goLiveBtn" data-i18n="share.goLive"></button>
+
+        <div id="shareLiveBox" class="hidden" style="display:flex;flex-direction:column;gap:0.7rem">
+          <div class="field"><span class="label" data-i18n="share.link"></span>
+            <div class="copy-row"><input class="form-input" id="shareLink" readonly><button class="btn btn-secondary btn-sm" id="copyLinkBtn" data-i18n="share.copy"></button></div>
+          </div>
+          <div class="qr-box" id="qrBox" aria-label="QR code"></div>
+          <div class="row">
+            <label class="check"><input type="checkbox" id="shareAllowChat" checked> <span data-i18n="share.allowChat"></span></label>
+            <div class="field"><label for="shareSlow" data-i18n="share.slowMode"></label>
+              <select class="form-select" id="shareSlow"><option value="0" data-i18n="share.off"></option><option value="5">5 s</option><option value="15">15 s</option><option value="30">30 s</option></select>
+            </div>
+          </div>
+          <span class="section-title" data-i18n="share.viewersList"></span>
+          <div class="viewer-list" id="viewerList"></div>
+        </div>
+
+        <details>
+          <summary data-i18n="share.advanced"></summary>
+          <div style="display:flex;flex-direction:column;gap:0.5rem">
+            <p class="muted" data-i18n="share.turnHint"></p>
+            <input class="form-input" id="turnUrl" placeholder="turn:turn.example.com:3478" aria-label="TURN URL">
+            <div class="row">
+              <input class="form-input" id="turnUser" data-i18n-placeholder="share.turnUser" autocomplete="off">
+              <input class="form-input" id="turnPass" type="password" data-i18n-placeholder="share.turnPass" autocomplete="new-password">
+            </div>
+            <div class="field"><span class="label" data-i18n="share.obsLink"></span>
+              <div class="copy-row"><input class="form-input" id="obsLink" readonly><button class="btn btn-secondary btn-sm" id="copyObsBtn" data-i18n="share.copy"></button></div>
+              <span class="muted" data-i18n="share.obsHint"></span>
+            </div>
+            <p class="muted" data-i18n="share.scaleHint"></p>
+          </div>
+        </details>
+      </div>
+
+      <!-- Monitor -->
+      <div class="tab-panel" role="tabpanel" id="panel-monitor" hidden>
+        <p class="muted" data-i18n="monitor.desc"></p>
+        <label class="check"><input type="checkbox" id="monEnable"> <span data-i18n="monitor.enable"></span></label>
+        <div class="field"><label for="monSensitivity"><span data-i18n="monitor.sensitivity"></span><output id="outSensitivity"></output></label><input type="range" id="monSensitivity" min="1" max="10" step="1"></div>
+        <div class="field"><label for="monIdle"><span data-i18n="monitor.idleMin"></span><output id="outIdle"></output></label><input type="range" id="monIdle" min="1" max="30" step="1"></div>
+        <div class="field">
+          <span class="label"><span data-i18n="monitor.motion"></span><output id="monState"></output></span>
+          <canvas class="sparkline" id="monSpark" width="320" height="70"></canvas>
+        </div>
+        <label class="check"><input type="checkbox" id="monSound"> <span data-i18n="monitor.sound"></span></label>
+        <button class="btn btn-secondary" id="notifyBtn" data-i18n="monitor.notify"></button>
+        <label class="check"><input type="checkbox" id="wakeLockChk"> <span data-i18n="monitor.wakeLock"></span></label>
+        <button class="btn btn-secondary hidden" id="installBtn" data-i18n="monitor.install"></button>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="footer">
+    <a href="https://github.com/T30dev/Anycubic-remote-cam-lan" target="_blank" rel="noopener" data-i18n-title="footer.original">
+      <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true" style="vertical-align:middle"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+    </a>
+    <span data-i18n="footer.by"></span>
+  </footer>
+
+  <!-- Modal de configuracao -->
+  <div class="modal" id="configModal" role="dialog" aria-modal="true" aria-labelledby="configTitle">
+    <div class="modal-content">
+      <div>
+        <h2 class="modal-title" id="configTitle" data-i18n="config.title"></h2>
+        <p class="muted" data-i18n="config.subtitle"></p>
+      </div>
+      <div class="field"><label for="cfgName" data-i18n="config.name"></label><input class="form-input" id="cfgName" maxlength="40" placeholder="Kobra S1"></div>
+      <div class="row">
+        <div class="field" style="flex:0 0 110px"><label for="cfgProtocol" data-i18n="config.protocol"></label>
+          <select class="form-select" id="cfgProtocol"><option value="http">HTTP</option><option value="https">HTTPS</option><option value="ws">WS</option><option value="wss">WSS</option></select>
+        </div>
+        <div class="field"><label for="cfgHost" data-i18n="config.host"></label><input class="form-input" id="cfgHost" placeholder="192.168.1.6" autocomplete="off" spellcheck="false"></div>
+      </div>
+      <div class="field"><label for="cfgPath" data-i18n="config.path"></label><input class="form-input" id="cfgPath" placeholder="18088/flv" autocomplete="off" spellcheck="false">
+        <span class="muted" data-i18n="config.pathHint"></span>
+      </div>
+      <div class="muted" id="cfgPreview" style="font-family:monospace"></div>
+      <div class="warn-box hidden" id="cfgError" role="alert"></div>
+      <div class="button-group">
+        <button class="btn btn-secondary" id="cfgTestBtn" data-i18n="config.test"></button>
+        <button class="btn btn-primary" id="cfgSaveBtn" data-i18n="config.save"></button>
+      </div>
+      <div class="button-group">
+        <button class="btn btn-secondary btn-sm" id="cfgNewBtn" data-i18n="config.new"></button>
+        <button class="btn btn-secondary btn-sm" id="cfgDefaultBtn" data-i18n="config.default"></button>
+        <button class="btn btn-danger btn-sm" id="cfgDeleteBtn" data-i18n="config.delete"></button>
+        <button class="btn btn-secondary btn-sm" id="cfgCancelBtn" data-i18n="config.cancel"></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de atalhos -->
+  <div class="modal" id="shortcutsModal" role="dialog" aria-modal="true" aria-labelledby="shortcutsTitle">
+    <div class="modal-content">
+      <h2 class="modal-title" id="shortcutsTitle" data-i18n="shortcuts.title"></h2>
+      <div class="kbd-list">
+        <kbd>Espaço</kbd><span data-i18n="shortcuts.play"></span>
+        <kbd>F</kbd><span data-i18n="btn.fullscreen"></span>
+        <kbd>P</kbd><span data-i18n="btn.pip"></span>
+        <kbd>S</kbd><span data-i18n="btn.snapshot"></span>
+        <kbd>V</kbd><span data-i18n="btn.record"></span>
+        <kbd>T</kbd><span data-i18n="btn.timelapse"></span>
+        <kbd>R</kbd><span data-i18n="btn.reconnect"></span>
+        <kbd>O</kbd><span data-i18n="btn.rotate"></span>
+        <kbd>0</kbd><span data-i18n="btn.resetZoom"></span>
+        <kbd>+ / -</kbd><span data-i18n="shortcuts.zoom"></span>
+        <kbd>C</kbd><span data-i18n="shortcuts.chat"></span>
+        <kbd>L</kbd><span data-i18n="btn.log"></span>
+        <kbd>?</kbd><span data-i18n="btn.shortcuts"></span>
+        <kbd>Esc</kbd><span data-i18n="shortcuts.close"></span>
+      </div>
+      <button class="btn btn-secondary" data-close-modal data-i18n="shortcuts.close"></button>
+    </div>
+  </div>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <!-- Bibliotecas (versoes fixas) -->
+  <script src="https://cdn.jsdelivr.net/npm/mpegts.js@1.8.2/dist/mpegts.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/flv.js@1.6.2/dist/flv.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.min.js" defer></script>
+
+  <!-- Modulos da aplicacao -->
+  <script src="js/i18n.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/player.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/capture.js"></script>
+  <script src="js/monitor.js"></script>
+  <script src="js/share.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

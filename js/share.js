@@ -1,0 +1,250 @@
+/* Remote Cam - transmissao P2P (Trystero WebRTC), chat ao vivo, reacoes e moderacao */
+(function (root) {
+  'use strict';
+  const RC = (root.RC = root.RC || {});
+
+  const APP_ID = 'anycubic-remote-cam-p2p-v1';
+  const ALLOWED_EMOJIS = ['🔥', '👏', '😍', '😱', '🍝', '🚀', '❤️'];
+
+  let trysteroPromise = null;
+  function loadTrystero() {
+    if (!trysteroPromise) {
+      trysteroPromise = import('https://esm.sh/trystero@0.27.0')
+        .catch(() => import('https://cdn.jsdelivr.net/npm/trystero@0.27.0/+esm'));
+    }
+    return trysteroPromise;
+  }
+
+  function createShare(video, renderer) {
+    const { createEmitter, randomId, sanitizeText, createRateLimiter } = RC.utils;
+    const events = createEmitter();
+
+    let room = null;
+    let role = 'none'; // none | host | viewer
+    let activeStream = null;
+    let selfUserId = '';
+    let chatAction = null;
+    let reactAction = null;
+    let roomMeta = null;
+    let nickState = null;
+    let currentAllowChat = true;
+    let currentSlowSec = 0;
+    let lastSelfSent = 0;
+    const peerLimiter = createRateLimiter(800); // protecao anti-flood por peer
+
+    function getNick(userId) {
+      if (!nickState) return userId ? userId.slice(0, 6) : 'Anon';
+      const data = nickState.get(userId);
+      return (data && data.name) || (userId ? userId.slice(0, 6) : 'Anon');
+    }
+
+    function buildRoomConfig(trystero, opts, isHost) {
+      const cfg = {
+        appId: APP_ID,
+        use: [trystero.roles(isHost ? { selfAsAdmin: true } : {})]
+      };
+      if (opts.password) cfg.password = opts.password;
+      if (isHost && opts.maxUsers) cfg.maxUsers = Number(opts.maxUsers) + 1;
+      if (opts.turnUrl) {
+        const turn = { urls: opts.turnUrl };
+        if (opts.turnUser) turn.username = opts.turnUser;
+        if (opts.turnPass) turn.credential = opts.turnPass;
+        cfg.turnConfig = [turn];
+      }
+      return cfg;
+    }
+
+    function wireRoom(r, isHost, myNick) {
+      room = r;
+      chatAction = r.makeAction('chat');
+      reactAction = r.makeAction('react');
+      roomMeta = r.makeState('meta', { allowChat: true, slowSec: 0 });
+      nickState = r.makeUserState('nick', { name: sanitizeText(myNick || 'User', 24) || 'User' });
+
+      r.getSelf().then((info) => {
+        selfUserId = info.userId;
+        events.emit('ready', { roomId: info.roomId, userId: info.userId, isHost });
+      });
+
+      const emitUsers = () => {
+        const users = r.getUsers();
+        const list = Object.keys(users)
+          .filter((id) => id !== selfUserId)
+          .map((id) => ({ userId: id, name: getNick(id) }));
+        events.emit('viewers', list);
+      };
+
+      r.onUserJoin(({ userId }) => {
+        emitUsers();
+        events.emit('system', { type: 'join', userId, name: getNick(userId) });
+        if (isHost && activeStream) {
+          r.addStream(activeStream, { target: userId, metadata: { type: 'camera' } }).catch(() => {});
+        }
+      });
+
+      r.onUserLeave(({ userId }) => {
+        emitUsers();
+        events.emit('system', { type: 'leave', userId, name: getNick(userId) });
+      });
+
+      nickState.onChange((val, { userId, self }) => {
+        if (!self) emitUsers();
+      });
+
+      roomMeta.onChange((meta) => {
+        if (!meta) return;
+        currentAllowChat = meta.allowChat !== false;
+        currentSlowSec = Number(meta.slowSec) || 0;
+        events.emit('meta', { allowChat: currentAllowChat, slowSec: currentSlowSec });
+      }, { replay: true });
+
+      chatAction.onMessage((data, ctx) => {
+        if (!currentAllowChat && ctx.userId !== selfUserId) return;
+        if (!peerLimiter(ctx.userId, Date.now(), Math.max(800, currentSlowSec * 1000))) return;
+        const text = sanitizeText(data && data.text, 300);
+        if (!text) return;
+        const fromHost = (ctx.roles || []).includes('admin');
+        events.emit('chat', {
+          userId: ctx.userId,
+          name: getNick(ctx.userId),
+          text,
+          fromHost,
+          time: Date.now()
+        });
+      });
+
+      reactAction.onMessage((data, ctx) => {
+        if (!peerLimiter(`r:${ctx.userId}`, Date.now(), 400)) return;
+        const emoji = data && ALLOWED_EMOJIS.includes(data.emoji) ? data.emoji : null;
+        if (emoji) events.emit('reaction', { emoji, userId: ctx.userId });
+      });
+
+      r.onPeerStream((remoteStream) => {
+        events.emit('stream', remoteStream);
+      });
+
+      r.onError((err) => {
+        events.emit('error', err);
+      });
+    }
+
+    async function startHost(opts) {
+      await stop();
+      const src = opts.processed ? renderer.getSourceElement() : video;
+      if (!src || !src.captureStream) {
+        throw new Error('NO_CAPTURE_STREAM');
+      }
+      if (opts.processed) renderer.setForceCanvas(true);
+      const stream = (opts.processed ? renderer.getSourceElement() : video).captureStream(25);
+      activeStream = stream;
+
+      const trystero = await loadTrystero();
+      const baseRoom = opts.roomName || `cam-${randomId(8)}`;
+      const r = trystero.joinRoom(buildRoomConfig(trystero, opts, true), baseRoom);
+      role = 'host';
+      wireRoom(r, true, opts.nick || 'Host');
+      await r.ready;
+      await r.addStream(activeStream, { metadata: { type: 'camera' } });
+      const self = await r.getSelf();
+      return { roomId: self.roomId, userId: self.userId };
+    }
+
+    async function joinViewer(opts) {
+      await stop();
+      const trystero = await loadTrystero();
+      const r = trystero.joinRoom(buildRoomConfig(trystero, opts, false), opts.roomId);
+      role = 'viewer';
+      wireRoom(r, false, opts.nick || 'Viewer');
+      await r.ready;
+      return r.getSelf();
+    }
+
+    async function stop() {
+      renderer.setForceCanvas(false);
+      if (activeStream) {
+        activeStream.getTracks().forEach((t) => t.stop());
+        activeStream = null;
+      }
+      if (room) {
+        try { await room.leave(); } catch (e) { /* ignora */ }
+        room = null;
+      }
+      role = 'none';
+      chatAction = null;
+      reactAction = null;
+      roomMeta = null;
+      nickState = null;
+      events.emit('stopped');
+    }
+
+    function sendChat(rawText) {
+      if (!room || !chatAction) return { ok: false, reason: 'inactive' };
+      if (!currentAllowChat && role !== 'host') return { ok: false, reason: 'disabled' };
+      const now = Date.now();
+      if (role !== 'host' && currentSlowSec > 0 && now - lastSelfSent < currentSlowSec * 1000) {
+        return { ok: false, reason: 'slow', wait: Math.ceil((currentSlowSec * 1000 - (now - lastSelfSent)) / 1000) };
+      }
+      const text = sanitizeText(rawText, 300);
+      if (!text) return { ok: false, reason: 'empty' };
+      lastSelfSent = now;
+      chatAction.send({ text });
+      events.emit('chat', {
+        userId: selfUserId,
+        name: getNick(selfUserId),
+        text,
+        fromHost: role === 'host',
+        self: true,
+        time: now
+      });
+      return { ok: true };
+    }
+
+    function sendReaction(emoji) {
+      if (!room || !reactAction || !ALLOWED_EMOJIS.includes(emoji)) return;
+      reactAction.send({ emoji });
+      events.emit('reaction', { emoji, userId: selfUserId });
+    }
+
+    function setNick(name) {
+      const clean = sanitizeText(name, 24) || 'User';
+      if (nickState) nickState.set({ name: clean }).catch(() => {});
+    }
+
+    function updateMeta(patch) {
+      if (role !== 'host' || !roomMeta) return;
+      roomMeta.set((prev) => ({ ...(prev || {}), ...patch })).catch(() => {});
+    }
+
+    async function kick(userId) {
+      if (role !== 'host' || !room) return;
+      await room.ban(userId, { reason: 'kicked' });
+      events.emit('viewers', Object.keys(room.getUsers()).filter((id) => id !== selfUserId).map((id) => ({ userId: id, name: getNick(id) })));
+    }
+
+    function renderQr(container, url) {
+      container.innerHTML = '';
+      if (typeof root.qrcode !== 'function') return;
+      const qr = root.qrcode(0, 'M');
+      qr.addData(url);
+      qr.make();
+      container.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+    }
+
+    return {
+      on: events.on,
+      startHost,
+      joinViewer,
+      stop,
+      sendChat,
+      sendReaction,
+      setNick,
+      updateMeta,
+      kick,
+      renderQr,
+      get role() { return role; },
+      get active() { return role !== 'none'; }
+    };
+  }
+
+  RC.createShare = createShare;
+})(typeof window !== 'undefined' ? window : globalThis);

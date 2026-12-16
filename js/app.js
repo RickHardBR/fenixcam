@@ -1,0 +1,823 @@
+/* Remote Cam - orquestracao da interface, perfis, diagnostico e atalhos */
+(function (root) {
+  'use strict';
+  const RC = (root.RC = root.RC || {});
+  const $ = (id) => document.getElementById(id);
+
+  const {
+    buildUrl, isValidHost, isValidPortPath, store, toast, beep,
+    formatDuration, colorFromString, randomId
+  } = RC.utils;
+  const { LANGUAGES, t, setLang, initLang, onChange: onLangChange } = RC.i18n;
+
+  initLang();
+
+  // Parametros de URL: ?room=... (espectador), ?obs=1 (limpo), ?pass=...
+  const params = new URLSearchParams(location.search);
+  const roomParam = params.get('room');
+  const isObs = params.get('obs') === '1';
+  const isViewer = !!roomParam;
+  if (isViewer) document.body.classList.add('viewer');
+  if (isObs) document.body.classList.add('obs');
+
+  // Tema claro/escuro
+  let theme = store.get('theme', 'dark');
+  const applyTheme = (th) => {
+    theme = th;
+    document.documentElement.dataset.theme = th;
+    store.set('theme', th);
+  };
+  applyTheme(theme);
+
+  // Idiomas
+  const langSelect = $('langSelect');
+  LANGUAGES.forEach((l) => {
+    const opt = document.createElement('option');
+    opt.value = l.code;
+    opt.textContent = l.label;
+    langSelect.appendChild(opt);
+  });
+  langSelect.value = RC.i18n.lang;
+  langSelect.addEventListener('change', () => setLang(langSelect.value));
+
+  // Instancias principais
+  const video = $('videoElement');
+  const canvas = $('canvasElement');
+  const stage = $('stage');
+  const viewport = $('viewport');
+  const player = RC.createPlayer(video);
+  const renderer = RC.createRenderer(stage, viewport, video, canvas);
+  const capture = RC.createCapture(video, renderer);
+  const monitor = RC.createMonitor(video, $('monSpark'));
+  const share = RC.createShare(video, renderer);
+
+  $('rendererInfo').textContent = renderer.backend;
+
+  // ---------- Debug Log (append incremental) ----------
+  const debugLog = $('debugLog');
+  function addLog(msg, type = 'info') {
+    const line = document.createElement('div');
+    line.className = `log-entry log-${type}`;
+    line.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+    debugLog.appendChild(line);
+    while (debugLog.children.length > 400) debugLog.firstChild.remove();
+    debugLog.scrollTop = debugLog.scrollHeight;
+  }
+  player.on('log', addLog);
+
+  // ---------- Perfis de impressora + migracao do formato legado ----------
+  const DEFAULT_PROFILE = { id: 'default', name: 'Anycubic LAN', protocol: 'http', host: '192.168.1.6', path: '18088/flv' };
+  function loadProfiles() {
+    let list = store.get('profiles', null);
+    if (!Array.isArray(list) || !list.length) {
+      const legacyIp = localStorage.getItem('printer_ip');
+      if (legacyIp) {
+        list = [{
+          id: 'default',
+          name: 'Anycubic LAN',
+          protocol: localStorage.getItem('printer_protocol') || 'http',
+          host: legacyIp,
+          path: localStorage.getItem('printer_port') || '18088/flv'
+        }];
+      } else {
+        list = [];
+      }
+      store.set('profiles', list);
+    }
+    return list;
+  }
+
+  let profiles = loadProfiles();
+  let activeProfileId = store.get('activeProfile', profiles[0] ? profiles[0].id : '');
+  let editingNewProfile = false;
+
+  function getActiveProfile() {
+    return profiles.find((p) => p.id === activeProfileId) || profiles[0] || null;
+  }
+
+  function renderProfileSelect() {
+    const sel = $('profileSelect');
+    sel.innerHTML = '';
+    profiles.forEach((p) => {
+      const opt = document.createElement('option');
+      opt.value = p.id;
+      opt.textContent = p.name || p.host;
+      sel.appendChild(opt);
+    });
+    if (activeProfileId) sel.value = activeProfileId;
+  }
+
+  function startActiveProfile() {
+    const p = getActiveProfile();
+    if (!p) { openConfigModal(true); return; }
+    activeProfileId = p.id;
+    store.set('activeProfile', p.id);
+    renderProfileSelect();
+    loadImagePrefs();
+    const url = buildUrl(p.protocol, p.host, p.path);
+    $('urlStatus').textContent = url;
+    markStep(4, 'active');
+    player.start(url);
+  }
+
+  $('profileSelect').addEventListener('change', (e) => {
+    activeProfileId = e.target.value;
+    startActiveProfile();
+  });
+
+  // ---------- Etapas reais de setup ----------
+  const steps = store.get('steps', { 1: false, 2: false, 3: false, 4: false });
+  function markStep(num, mode) {
+    const el = $(`step${num}`);
+    if (!el) return;
+    el.classList.remove('active', 'complete');
+    if (mode === 'complete' || mode === true) {
+      el.classList.add('complete');
+      steps[num] = true;
+    } else if (mode === 'active') {
+      el.classList.add('active');
+    } else {
+      steps[num] = false;
+    }
+    store.set('steps', steps);
+  }
+
+  [1, 2, 3].forEach((n) => {
+    if (steps[n]) markStep(n, 'complete');
+    $(`step${n}`).addEventListener('click', () => {
+      markStep(n, !steps[n] ? 'complete' : false);
+    });
+  });
+
+  let stepsHidden = store.get('stepsHidden', false);
+  const syncStepsVisibility = () => {
+    $('stepsGrid').classList.toggle('hidden', stepsHidden);
+    $('toggleStepsBtn').setAttribute('aria-expanded', String(!stepsHidden));
+    $('toggleStepsBtn').textContent = t(stepsHidden ? 'setup.show' : 'setup.hide');
+  };
+  syncStepsVisibility();
+  $('toggleStepsBtn').addEventListener('click', () => {
+    stepsHidden = !stepsHidden;
+    store.set('stepsHidden', stepsHidden);
+    syncStepsVisibility();
+  });
+
+  // ---------- Estado do player + diagnostico guiado ----------
+  let lastPlayerState = 'idle';
+  let lastPlayerInfo = {};
+  function renderPlayerState(st, info = {}) {
+    lastPlayerState = st;
+    lastPlayerInfo = info;
+    const dot = $('connectionDot');
+    const conn = $('connectionStatus');
+    const txt = $('statusText');
+    const loading = $('loadingIndicator');
+    const spinner = $('loadingSpinner');
+    const ltxt = $('loadingText');
+    const diag = $('diagText');
+    const retry = $('diagRetryBtn');
+
+    dot.className = 'status-dot';
+    txt.className = 'status-value';
+    diag.classList.add('hidden');
+    retry.classList.add('hidden');
+    spinner.classList.remove('hidden');
+
+    if (st === 'playing') {
+      dot.classList.add('connected');
+      conn.textContent = t('status.streaming');
+      txt.textContent = t('status.streaming');
+      txt.classList.add('success');
+      loading.classList.add('hidden');
+      markStep(4, 'complete');
+    } else if (st === 'connecting' || st === 'buffering') {
+      dot.classList.add('warn');
+      const key = st === 'connecting' ? 'status.connecting' : 'status.buffering';
+      conn.textContent = t(key);
+      txt.textContent = t(key);
+      txt.classList.add('warning');
+      // Nao cobre a tela com loading durante micro-buffering se ja ha imagem
+      const hasVideo = video.readyState >= 2 && video.videoWidth > 0;
+      loading.classList.toggle('hidden', st === 'buffering' && hasVideo);
+      ltxt.textContent = t(key);
+    } else if (st === 'reconnecting') {
+      dot.classList.add('warn');
+      const label = t('status.reconnecting', { s: info.seconds || 3 });
+      conn.textContent = label;
+      txt.textContent = label;
+      txt.classList.add('warning');
+      loading.classList.remove('hidden');
+      ltxt.textContent = label;
+      if (info.detail || info.code) {
+        const diagKey = `diag.${info.code || 'network'}`;
+        diag.textContent = info.detail ? `${t(diagKey)} (${info.detail})` : t(diagKey);
+        diag.classList.remove('hidden');
+      }
+    } else if (st === 'paused') {
+      conn.textContent = t('status.paused');
+      txt.textContent = t('status.paused');
+      loading.classList.add('hidden');
+    } else if (st === 'frozen' || st === 'error') {
+      conn.textContent = t(st === 'frozen' ? 'status.frozen' : 'status.error');
+      txt.textContent = conn.textContent;
+      txt.classList.add('error');
+      loading.classList.remove('hidden');
+      spinner.classList.add('hidden');
+      ltxt.textContent = conn.textContent;
+      const diagKey = `diag.${info.code || (st === 'frozen' ? 'frozen' : 'network')}`;
+      diag.textContent = info.detail ? `${t(diagKey)} (${info.detail})` : t(diagKey);
+      diag.classList.remove('hidden');
+      if (!isViewer) retry.classList.remove('hidden');
+    } else {
+      conn.textContent = t('status.disconnected');
+      txt.textContent = t('status.idle');
+    }
+
+    const playBtn = $('playBtn');
+    const paused = player.paused;
+    playBtn.textContent = paused ? '▶' : '⏸';
+    playBtn.setAttribute('data-tip', t(paused ? 'btn.play' : 'btn.pause'));
+    playBtn.setAttribute('aria-label', t(paused ? 'btn.play' : 'btn.pause'));
+  }
+
+  player.on('state', renderPlayerState);
+  player.on('stats', (s) => {
+    $('fpsStatus').textContent = s.fps ? `${s.fps}` : '-';
+    $('resStatus').textContent = s.width && s.height ? `${s.width}x${s.height}` : '-';
+    $('speedStatus').textContent = s.speed ? `${s.speed.toFixed(1)} KB/s` : '-';
+    $('droppedStatus').textContent = s.dropped != null ? String(s.dropped) : '-';
+    $('uptimeStatus').textContent = s.uptime ? formatDuration(s.uptime) : '-';
+
+    const lat = $('latencyStatus');
+    if (s.buffer != null) {
+      lat.textContent = `${s.buffer.toFixed(2)}s`;
+      lat.className = 'status-value ' + (s.buffer > 2.5 ? 'error' : s.buffer > 1.2 ? 'warning' : 'success');
+    } else {
+      lat.textContent = '-';
+      lat.className = 'status-value';
+    }
+  });
+  player.on('frozen', () => {
+    if ($('monEnable').checked) monitor.notifyUser('Remote Cam', t('monitor.frozenAlert'));
+  });
+  $('diagRetryBtn').addEventListener('click', () => player.reconnect());
+
+  // ---------- Controles da barra ----------
+  $('playBtn').addEventListener('click', () => { player.togglePause(); renderPlayerState(player.paused ? 'paused' : 'playing'); });
+  $('reconnectBtn').addEventListener('click', () => player.reconnect());
+  $('fullscreenBtn').addEventListener('click', () => {
+    if (!document.fullscreenElement) stage.requestFullscreen().catch(() => {});
+    else document.exitFullscreen().catch(() => {});
+  });
+  $('pipBtn').addEventListener('click', async () => {
+    try {
+      if (document.pictureInPictureElement) await document.exitPictureInPicture();
+      else if (document.pictureInPictureEnabled) await video.requestPictureInPicture();
+    } catch (e) { toast(e.message, 'warn'); }
+  });
+  $('snapshotBtn').addEventListener('click', () => {
+    if (capture.snapshot()) toast(t('toast.snapshot'), 'success');
+  });
+  $('recordBtn').addEventListener('click', () => {
+    const res = capture.toggleRecord();
+    if (res === true) toast(t('toast.recStart'));
+    else if (res === false) toast(t('toast.recStop'), 'success');
+  });
+  capture.on('record', ({ active, time }) => {
+    $('hudRec').classList.toggle('hidden', !active);
+    $('hudRecTime').textContent = time;
+    $('recordBtn').classList.toggle('recording', active);
+    $('recordBtn').setAttribute('data-tip', t(active ? 'btn.stopRecord' : 'btn.record'));
+  });
+
+  $('timelapseBtn').addEventListener('click', async () => {
+    const iv = Number($('tlInterval').value) || 5;
+    const fps = Number($('tlFps').value) || 24;
+    const res = await capture.toggleTimelapse(iv, fps);
+    if (res.started) toast(t('toast.tlStart', { s: iv }));
+    else toast(t('toast.tlStop', { n: res.count }), 'success');
+  });
+  capture.on('timelapse', ({ active, count }) => {
+    $('hudTl').classList.toggle('hidden', !active);
+    $('hudTlText').textContent = `TL ${count}`;
+    $('timelapseBtn').classList.toggle('active', active);
+    $('timelapseBtn').setAttribute('data-tip', t(active ? 'btn.stopTimelapse' : 'btn.timelapse'));
+  });
+
+  $('rotateBtn').addEventListener('click', () => {
+    const rot = renderer.rotate90();
+    $('imgRotation').value = String(rot);
+    saveImagePrefs();
+  });
+  $('zoomResetBtn').addEventListener('click', () => renderer.resetZoom());
+  renderer.on('zoom', (z) => {
+    $('hudZoom').classList.toggle('hidden', z <= 1.02);
+    $('hudZoomText').textContent = `${z.toFixed(1)}x`;
+  });
+
+  $('configBtn').addEventListener('click', () => openConfigModal(false));
+  $('toggleLogBtn').addEventListener('click', () => {
+    debugLog.classList.toggle('hidden');
+    $('toggleLogBtn').classList.toggle('active', !debugLog.classList.contains('hidden'));
+  });
+
+  // ---------- Abas laterais ----------
+  const tabs = Array.from(document.querySelectorAll('.tab'));
+  let activeTab = 'chat';
+  let unreadChat = 0;
+
+  function openTab(name) {
+    activeTab = name;
+    tabs.forEach((tab) => {
+      const sel = tab.id === `tab-${name}`;
+      tab.setAttribute('aria-selected', String(sel));
+      $(tab.getAttribute('aria-controls')).hidden = !sel;
+    });
+    if (name === 'chat') {
+      unreadChat = 0;
+      $('chatBadge').classList.add('hidden');
+    }
+  }
+  tabs.forEach((tab) => tab.addEventListener('click', () => openTab(tab.id.replace('tab-', ''))));
+
+  // ---------- Ajustes de imagem e overlays ----------
+  const IMG_SLIDERS = [
+    ['imgBrightness', 'outBrightness', 'brightness', (v) => `${v > 0 ? '+' : ''}${Math.round(v * 100)}%`],
+    ['imgContrast', 'outContrast', 'contrast', (v) => `${Math.round(v * 100)}%`],
+    ['imgSaturation', 'outSaturation', 'saturation', (v) => `${Math.round(v * 100)}%`],
+    ['imgGamma', 'outGamma', 'gamma', (v) => Number(v).toFixed(2)],
+    ['imgHue', 'outHue', 'hue', (v) => `${v}°`],
+    ['imgSharpness', 'outSharpness', 'sharpness', (v) => `${Math.round(v * 100)}%`]
+  ];
+
+  function syncImageControls(opts) {
+    IMG_SLIDERS.forEach(([id, out, key, fmt]) => {
+      $(id).value = opts[key];
+      $(out).textContent = fmt(opts[key]);
+    });
+    $('imgNight').checked = !!opts.night;
+    $('imgDenoise').checked = !!opts.denoise;
+    $('imgRotation').value = String(opts.rotation || 0);
+    $('imgFlipH').checked = !!opts.flipH;
+    $('imgFlipV').checked = !!opts.flipV;
+  }
+
+  function saveImagePrefs() {
+    const key = `img:${activeProfileId || 'viewer'}`;
+    store.set(key, {
+      ...renderer.options,
+      grid: $('ovGridChk').checked,
+      cross: $('ovCrossChk').checked,
+      clock: $('ovClockChk').checked,
+      watermark: $('ovWatermarkInput').value
+    });
+  }
+
+  function loadImagePrefs() {
+    const saved = store.get(`img:${activeProfileId || 'viewer'}`, {});
+    renderer.setOptions(saved);
+    syncImageControls(renderer.options);
+    $('ovGridChk').checked = !!saved.grid;
+    $('ovCrossChk').checked = !!saved.cross;
+    $('ovClockChk').checked = !!saved.clock;
+    $('ovWatermarkInput').value = saved.watermark || '';
+    applyOverlays();
+  }
+
+  function applyOverlays() {
+    $('ovGrid').classList.toggle('hidden', !$('ovGridChk').checked);
+    $('ovCross').classList.toggle('hidden', !$('ovCrossChk').checked);
+    $('ovClock').classList.toggle('hidden', !$('ovClockChk').checked);
+    const wm = $('ovWatermarkInput').value.trim();
+    $('ovWatermark').textContent = wm;
+    $('ovWatermark').classList.toggle('hidden', !wm);
+  }
+
+  setInterval(() => {
+    if ($('ovClockChk').checked) $('ovClock').textContent = new Date().toLocaleTimeString();
+  }, 1000);
+
+  IMG_SLIDERS.forEach(([id, out, key, fmt]) => {
+    $(id).addEventListener('input', () => {
+      const val = Number($(id).value);
+      $(out).textContent = fmt(val);
+      renderer.setOptions({ [key]: val });
+      saveImagePrefs();
+    });
+  });
+
+  ['imgNight', 'imgDenoise', 'imgFlipH', 'imgFlipV'].forEach((id) => {
+    const map = { imgNight: 'night', imgDenoise: 'denoise', imgFlipH: 'flipH', imgFlipV: 'flipV' };
+    $(id).addEventListener('change', () => {
+      renderer.setOptions({ [map[id]]: $(id).checked });
+      saveImagePrefs();
+    });
+  });
+  $('imgRotation').addEventListener('change', () => {
+    renderer.setOptions({ rotation: Number($('imgRotation').value) });
+    saveImagePrefs();
+  });
+  ['ovGridChk', 'ovCrossChk', 'ovClockChk', 'ovWatermarkInput'].forEach((id) => {
+    $(id).addEventListener('input', () => { applyOverlays(); saveImagePrefs(); });
+  });
+  $('imgResetBtn').addEventListener('click', () => {
+    syncImageControls(renderer.resetOptions());
+    $('ovGridChk').checked = false;
+    $('ovCrossChk').checked = false;
+    $('ovClockChk').checked = false;
+    $('ovWatermarkInput').value = '';
+    applyOverlays();
+    saveImagePrefs();
+  });
+
+  // ---------- Monitoramento, Wake Lock e PWA ----------
+  const monCfg = store.get('monitor', { enabled: false, sensitivity: 5, idleMinutes: 5, sound: true });
+  $('monEnable').checked = monCfg.enabled;
+  $('monSensitivity').value = monCfg.sensitivity;
+  $('outSensitivity').textContent = monCfg.sensitivity;
+  $('monIdle').value = monCfg.idleMinutes;
+  $('outIdle').textContent = `${monCfg.idleMinutes}m`;
+  $('monSound').checked = monCfg.sound !== false;
+  monitor.setConfig({ enabled: monCfg.enabled, sensitivity: monCfg.sensitivity, idleMinutes: monCfg.idleMinutes, soundAlert: monCfg.sound !== false });
+
+  function saveMon() {
+    const c = {
+      enabled: $('monEnable').checked,
+      sensitivity: Number($('monSensitivity').value),
+      idleMinutes: Number($('monIdle').value),
+      sound: $('monSound').checked
+    };
+    $('outSensitivity').textContent = c.sensitivity;
+    $('outIdle').textContent = `${c.idleMinutes}m`;
+    store.set('monitor', c);
+    monitor.setConfig({ enabled: c.enabled, sensitivity: c.sensitivity, idleMinutes: c.idleMinutes, soundAlert: c.sound });
+  }
+  ['monEnable', 'monSensitivity', 'monIdle', 'monSound'].forEach((id) => $(id).addEventListener('input', saveMon));
+
+  monitor.on('tick', ({ idleSec }) => {
+    $('monState').textContent = idleSec < 10 ? t('monitor.active') : formatDuration(idleSec);
+  });
+  monitor.on('idle', ({ minutes }) => {
+    const msg = t('monitor.idleAlert', { m: minutes });
+    toast(msg, 'warn', 7000);
+    monitor.notifyUser('Remote Cam', msg);
+  });
+
+  $('notifyBtn').addEventListener('click', async () => {
+    const perm = await monitor.requestNotifications();
+    toast(perm === 'granted' ? t('toast.saved') : perm, perm === 'granted' ? 'success' : 'warn');
+  });
+  $('wakeLockChk').addEventListener('change', () => monitor.setWakeLock($('wakeLockChk').checked));
+
+  let deferredInstall = null;
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstall = e;
+    $('installBtn').classList.remove('hidden');
+  });
+  $('installBtn').addEventListener('click', async () => {
+    if (!deferredInstall) return;
+    deferredInstall.prompt();
+    await deferredInstall.userChoice;
+    deferredInstall = null;
+    $('installBtn').classList.add('hidden');
+  });
+
+  // ---------- Compartilhamento P2P + Chat + Reacoes ----------
+  const savedViewerUrl = store.get('viewerUrl', '');
+  $('shareViewerUrl').value = savedViewerUrl;
+  $('shareViewerUrl').addEventListener('change', () => store.set('viewerUrl', $('shareViewerUrl').value.trim()));
+  if (location.protocol === 'file:') $('shareFileWarn').classList.remove('hidden');
+
+  const savedNick = store.get('nick', '');
+  $('nickInput').value = savedNick;
+  $('nickInput').addEventListener('change', () => {
+    store.set('nick', $('nickInput').value.trim());
+    share.setNick($('nickInput').value.trim());
+  });
+
+  function buildShareLinks(roomId) {
+    const base = ($('shareViewerUrl').value.trim() || (location.origin + location.pathname));
+    const u = new URL(base, location.href);
+    u.searchParams.set('room', roomId);
+    const obs = new URL(u.toString());
+    obs.searchParams.set('obs', '1');
+    return { shareUrl: u.toString(), obsUrl: obs.toString() };
+  }
+
+  function appendChat(item) {
+    const list = $('chatList');
+    const div = document.createElement('div');
+    if (item.system) {
+      div.className = 'msg system';
+      div.textContent = item.system;
+    } else {
+      div.className = 'msg';
+      const tm = document.createElement('span');
+      tm.className = 'time';
+      tm.textContent = new Date(item.time || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      div.appendChild(tm);
+      if (item.fromHost) {
+        const tag = document.createElement('span');
+        tag.className = 'host-tag';
+        tag.textContent = t('chat.hostTag');
+        div.appendChild(tag);
+      }
+      const who = document.createElement('span');
+      who.className = 'who';
+      who.style.color = colorFromString(item.userId || item.name);
+      who.textContent = `${item.name}:`;
+      div.appendChild(who);
+      div.appendChild(document.createTextNode(item.text));
+    }
+    list.appendChild(div);
+    while (list.children.length > 200) list.firstChild.remove();
+    list.scrollTop = list.scrollHeight;
+
+    // Sobreposicao em tela cheia / OBS
+    if (document.fullscreenElement || isObs) {
+      const ov = $('chatOverlay');
+      ov.classList.remove('hidden');
+      const clone = div.cloneNode(true);
+      ov.appendChild(clone);
+      setTimeout(() => { clone.remove(); if (!ov.children.length) ov.classList.add('hidden'); }, 9000);
+    }
+
+    if (!item.self && !item.system && activeTab !== 'chat') {
+      unreadChat += 1;
+      $('chatBadge').textContent = String(unreadChat);
+      $('chatBadge').classList.remove('hidden');
+    }
+    if (!item.self && !item.system && $('chatSound').checked) beep(660, 0.08, 0.06);
+  }
+
+  function spawnReaction(emoji) {
+    const layer = $('reactionsLayer');
+    const el = document.createElement('span');
+    el.className = 'reaction';
+    el.textContent = emoji;
+    el.style.left = `${12 + Math.random() * 76}%`;
+    el.style.setProperty('--dx', `${(Math.random() - 0.5) * 90}px`);
+    layer.appendChild(el);
+    setTimeout(() => el.remove(), 3300);
+  }
+
+  function setChatEnabled(on) {
+    $('chatInput').disabled = !on;
+    $('chatSend').disabled = !on;
+    $('chatState').textContent = t(on ? 'chat.live' : 'chat.notLive');
+  }
+
+  share.on('ready', ({ roomId, isHost }) => {
+    setChatEnabled(true);
+    $('liveBadge').classList.remove('hidden');
+    if (isHost) {
+      const { shareUrl, obsUrl } = buildShareLinks(roomId);
+      $('shareLink').value = shareUrl;
+      $('obsLink').value = obsUrl;
+      $('shareLiveBox').classList.remove('hidden');
+      share.renderQr($('qrBox'), shareUrl);
+    }
+  });
+
+  share.on('stopped', () => {
+    setChatEnabled(false);
+    $('liveBadge').classList.add('hidden');
+    $('shareLiveBox').classList.add('hidden');
+    $('viewerList').innerHTML = '';
+    $('liveViewers').textContent = '👁 0';
+    $('chatViewers').textContent = '';
+    $('goLiveBtn').textContent = t('share.goLive');
+  });
+
+  share.on('viewers', (list) => {
+    $('liveViewers').textContent = `👁 ${list.length}`;
+    $('chatViewers').textContent = `👁 ${list.length}`;
+    const box = $('viewerList');
+    box.innerHTML = '';
+    list.forEach((v) => {
+      const row = document.createElement('div');
+      row.className = 'viewer-item';
+      const name = document.createElement('span');
+      name.className = 'name';
+      name.textContent = v.name;
+      const btn = document.createElement('button');
+      btn.className = 'btn btn-danger btn-sm';
+      btn.textContent = t('chat.kick');
+      btn.onclick = () => share.kick(v.userId);
+      row.append(name, btn);
+      box.appendChild(row);
+    });
+  });
+
+  share.on('system', (ev) => {
+    appendChat({ system: t(ev.type === 'join' ? 'chat.joined' : 'chat.left', { name: ev.name }) });
+  });
+  share.on('chat', appendChat);
+  share.on('reaction', ({ emoji }) => spawnReaction(emoji));
+  share.on('stream', (remoteStream) => player.setStream(remoteStream));
+  share.on('error', (err) => {
+    if (err.code === 'room-full') toast(t('toast.roomFull'), 'error');
+    else if (err.code === 'decrypt-failed') toast(t('toast.wrongPass'), 'error');
+    else if (err.code === 'banned') { toast(t('chat.kicked'), 'error'); share.stop(); }
+  });
+
+  $('goLiveBtn').addEventListener('click', async () => {
+    if (share.active) { await share.stop(); return; }
+    $('goLiveBtn').disabled = true;
+    try {
+      await share.startHost({
+        password: $('sharePassword').value,
+        maxUsers: Number($('shareMax').value) || 8,
+        processed: $('shareProcessed').checked,
+        nick: $('nickInput').value.trim() || 'Host',
+        turnUrl: $('turnUrl').value.trim(),
+        turnUser: $('turnUser').value.trim(),
+        turnPass: $('turnPass').value
+      });
+      $('goLiveBtn').textContent = t('share.stopLive');
+    } catch (e) {
+      toast(e.message === 'NO_CAPTURE_STREAM' ? t('toast.safariHost') : e.message, 'error', 6000);
+    } finally {
+      $('goLiveBtn').disabled = false;
+    }
+  });
+
+  $('shareAllowChat').addEventListener('change', () => share.updateMeta({ allowChat: $('shareAllowChat').checked }));
+  $('shareSlow').addEventListener('change', () => share.updateMeta({ slowSec: Number($('shareSlow').value) }));
+  $('copyLinkBtn').addEventListener('click', () => {
+    navigator.clipboard.writeText($('shareLink').value).then(() => toast(t('toast.copied'), 'success'));
+  });
+  $('copyObsBtn').addEventListener('click', () => {
+    navigator.clipboard.writeText($('obsLink').value).then(() => toast(t('toast.copied'), 'success'));
+  });
+
+  $('chatForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const res = share.sendChat($('chatInput').value);
+    if (res.ok) $('chatInput').value = '';
+    else if (res.reason === 'slow') toast(t('chat.slowWarn', { s: res.wait }), 'warn');
+    else if (res.reason === 'disabled') toast(t('chat.disabled'), 'warn');
+  });
+
+  $('reactionBar').addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-emoji]');
+    if (btn) share.sendReaction(btn.dataset.emoji);
+  });
+
+  // ---------- Modal de configuracao ----------
+  function updateCfgPreview() {
+    $('cfgPreview').textContent = buildUrl($('cfgProtocol').value, $('cfgHost').value, $('cfgPath').value);
+  }
+  ['cfgProtocol', 'cfgHost', 'cfgPath'].forEach((id) => $(id).addEventListener('input', updateCfgPreview));
+
+  function openConfigModal(forceNew) {
+    editingNewProfile = !!forceNew || !profiles.length;
+    const p = editingNewProfile ? DEFAULT_PROFILE : (getActiveProfile() || DEFAULT_PROFILE);
+    $('cfgName').value = editingNewProfile ? '' : (p.name || '');
+    $('cfgProtocol').value = p.protocol || 'http';
+    $('cfgHost').value = p.host || '';
+    $('cfgPath').value = p.path || '';
+    $('cfgError').classList.add('hidden');
+    $('cfgDeleteBtn').classList.toggle('hidden', editingNewProfile || profiles.length <= 1);
+    updateCfgPreview();
+    $('configModal').classList.add('open');
+    $('cfgHost').focus();
+  }
+
+  function closeModals() {
+    document.querySelectorAll('.modal.open').forEach((m) => m.classList.remove('open'));
+  }
+
+  function validateCfgForm() {
+    const host = $('cfgHost').value.trim();
+    const path = $('cfgPath').value.trim();
+    const err = $('cfgError');
+    if (!isValidHost(host)) {
+      err.textContent = t('toast.invalidHost');
+      err.classList.remove('hidden');
+      $('cfgHost').setAttribute('aria-invalid', 'true');
+      return null;
+    }
+    $('cfgHost').removeAttribute('aria-invalid');
+    if (!isValidPortPath(path)) {
+      err.textContent = t('toast.invalidPort');
+      err.classList.remove('hidden');
+      $('cfgPath').setAttribute('aria-invalid', 'true');
+      return null;
+    }
+    $('cfgPath').removeAttribute('aria-invalid');
+    err.classList.add('hidden');
+    return {
+      name: $('cfgName').value.trim() || host,
+      protocol: $('cfgProtocol').value,
+      host,
+      path
+    };
+  }
+
+  $('cfgTestBtn').addEventListener('click', async () => {
+    const data = validateCfgForm();
+    if (!data) return;
+    const url = buildUrl(data.protocol, data.host, data.path);
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 4000);
+    try {
+      await fetch(url, { mode: 'no-cors', signal: ctrl.signal });
+      toast(t('toast.testOk'), 'success');
+    } catch (e) {
+      toast(t('toast.testFail'), 'error');
+    } finally {
+      clearTimeout(timer);
+    }
+  });
+
+  $('cfgSaveBtn').addEventListener('click', () => {
+    const data = validateCfgForm();
+    if (!data) return;
+    if (editingNewProfile) {
+      const id = `p-${randomId(5)}`;
+      profiles.push({ id, ...data });
+      activeProfileId = id;
+    } else {
+      const p = getActiveProfile();
+      if (p) Object.assign(p, data);
+    }
+    store.set('profiles', profiles);
+    closeModals();
+    toast(t('toast.saved'), 'success');
+    startActiveProfile();
+  });
+
+  $('cfgNewBtn').addEventListener('click', () => openConfigModal(true));
+  $('cfgDefaultBtn').addEventListener('click', () => {
+    $('cfgName').value = DEFAULT_PROFILE.name;
+    $('cfgProtocol').value = DEFAULT_PROFILE.protocol;
+    $('cfgHost').value = DEFAULT_PROFILE.host;
+    $('cfgPath').value = DEFAULT_PROFILE.path;
+    updateCfgPreview();
+  });
+  $('cfgDeleteBtn').addEventListener('click', () => {
+    if (profiles.length <= 1) return;
+    profiles = profiles.filter((p) => p.id !== activeProfileId);
+    activeProfileId = profiles[0].id;
+    store.set('profiles', profiles);
+    closeModals();
+    startActiveProfile();
+  });
+  $('cfgCancelBtn').addEventListener('click', closeModals);
+
+  // Modais gerais e tema
+  $('themeBtn').addEventListener('click', () => applyTheme(theme === 'dark' ? 'light' : 'dark'));
+  $('shortcutsBtn').addEventListener('click', () => $('shortcutsModal').classList.add('open'));
+  document.querySelectorAll('[data-close-modal]').forEach((b) => b.addEventListener('click', closeModals));
+  document.querySelectorAll('.modal').forEach((m) => m.addEventListener('click', (e) => { if (e.target === m) closeModals(); }));
+
+  // ---------- Atalhos de teclado ----------
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { closeModals(); return; }
+    if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+    const k = e.key.toLowerCase();
+    if (e.code === 'Space') { e.preventDefault(); $('playBtn').click(); }
+    else if (k === 'f') $('fullscreenBtn').click();
+    else if (k === 'p') $('pipBtn').click();
+    else if (k === 's') $('snapshotBtn').click();
+    else if (k === 'v') $('recordBtn').click();
+    else if (k === 't') $('timelapseBtn').click();
+    else if (k === 'r' && !isViewer) $('reconnectBtn').click();
+    else if (k === 'o') $('rotateBtn').click();
+    else if (k === '0') $('zoomResetBtn').click();
+    else if (e.key === '+' || e.key === '=') renderer.zoomBy(0.35);
+    else if (e.key === '-') renderer.zoomBy(-0.35);
+    else if (k === 'c') openTab('chat');
+    else if (k === 'l') $('toggleLogBtn').click();
+    else if (e.key === '?') $('shortcutsModal').classList.add('open');
+  });
+
+  // Atualiza textos dinamicos ao trocar de idioma
+  onLangChange(() => {
+    renderPlayerState(lastPlayerState, lastPlayerInfo);
+    syncStepsVisibility();
+    $('goLiveBtn').textContent = t(share.active ? 'share.stopLive' : 'share.goLive');
+  });
+
+  // Encerramento limpo
+  window.addEventListener('pagehide', () => {
+    player.stop();
+    if (share.active) share.stop();
+    renderer.destroy();
+  });
+
+  // ---------- Inicializacao ----------
+  if (isViewer) {
+    loadImagePrefs();
+    openTab('chat');
+    renderPlayerState('connecting');
+    const pass = params.get('pass') || undefined;
+    share.joinViewer({ roomId: roomParam, password: pass, nick: $('nickInput').value.trim() || 'Viewer' })
+      .catch((e) => toast(e.message, 'error'));
+  } else {
+    renderProfileSelect();
+    startActiveProfile();
+  }
+})(window);

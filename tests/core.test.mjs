@@ -1,0 +1,67 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const utils = require('../js/utils.js');
+const i18n = require('../js/i18n.js');
+
+test('buildUrl monta URLs HTTP/HTTPS/WS corretamente', () => {
+  assert.equal(utils.buildUrl('http', '192.168.1.6', '18088/flv'), 'http://192.168.1.6:18088/flv');
+  assert.equal(utils.buildUrl('https', 'cam.local/', '/flv'), 'https://cam.local/flv');
+  assert.equal(utils.buildUrl('http', 'http://192.168.1.6', ':8080'), 'http://192.168.1.6:8080');
+});
+
+test('isValidHost valida IPv4, IPv6 e dominios', () => {
+  assert.equal(utils.isValidHost('192.168.1.6'), true);
+  assert.equal(utils.isValidHost('printer.local'), true);
+  assert.equal(utils.isValidHost('[::1]'), true);
+  assert.equal(utils.isValidHost('999.1.1.1'), false);
+  assert.equal(utils.isValidHost(''), false);
+});
+
+test('isValidPortPath valida portas e caminhos', () => {
+  assert.equal(utils.isValidPortPath('18088/flv'), true);
+  assert.equal(utils.isValidPortPath('/flv'), true);
+  assert.equal(utils.isValidPortPath('70000'), false);
+  assert.equal(utils.isValidPortPath('abc'), false);
+});
+
+test('isMixedContent detecta pagina HTTPS com stream HTTP/WS', () => {
+  assert.equal(utils.isMixedContent('https:', 'http://192.168.1.6:18088/flv'), true);
+  assert.equal(utils.isMixedContent('https:', 'ws://192.168.1.6:8080'), true);
+  assert.equal(utils.isMixedContent('https:', 'https://cam.example.com/flv'), false);
+  assert.equal(utils.isMixedContent('file:', 'http://192.168.1.6:18088/flv'), false);
+});
+
+test('sanitizeText remove controles e limita tamanho', () => {
+  assert.equal(utils.sanitizeText('  ola\u0000mundo  ', 20), 'olamundo');
+  assert.equal(utils.sanitizeText('abcdef', 3), 'abc');
+});
+
+test('createRateLimiter respeita intervalo minimo', () => {
+  const allow = utils.createRateLimiter(1000);
+  assert.equal(allow('u1', 1000), true);
+  assert.equal(allow('u1', 1500), false);
+  assert.equal(allow('u1', 2000), true);
+});
+
+test('i18n possui todos os 10 idiomas com todas as chaves completas', () => {
+  assert.equal(i18n.LANGUAGES.length, 10);
+  const baseKeys = Object.keys(i18n.DICT['pt-BR']);
+  for (const { code } of i18n.LANGUAGES) {
+    const keys = Object.keys(i18n.DICT[code] || {});
+    for (const k of baseKeys) {
+      assert.ok(keys.includes(k), `Falta chave "${k}" no idioma "${code}"`);
+    }
+  }
+});
+
+test('i18n detectLang e interpolacao funcionam', () => {
+  assert.equal(i18n.detectLang(['pt-PT', 'en']), 'pt-BR');
+  assert.equal(i18n.detectLang(['zh-TW']), 'zh-CN');
+  assert.equal(i18n.detectLang(['fr-FR']), 'fr');
+  assert.equal(i18n.detectLang(['xx-XX']), 'en');
+  i18n.setLang('pt-BR');
+  assert.equal(i18n.t('status.reconnecting', { s: 4 }), 'Reconectando em 4s...');
+});

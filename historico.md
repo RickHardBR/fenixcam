@@ -1,0 +1,94 @@
+# Histórico de Alterações — Remote Cam
+
+## 2026-12-16 — Preparação e publicação no GitHub (`fenixcam`)
+
+### Resumo do que foi feito
+- Criado `.gitignore` ignorando `.vscode/`, arquivos temporários e cópia local (`Remote-cam - Copia.html`).
+- Inicializado repositório Git independente em `j:\RickHardBR\cameraanycubic` na branch `main` apontando para `https://github.com/RickHardBR/fenixcam.git`.
+
+### Arquivos impactados
+- `.gitignore`, `historico.md`
+
+---
+
+## 2026-12-15 — Logs detalhados de stream e ajuste de timeout/WebGL
+
+### Resumo do que foi feito
+- **Timeout inteligente (`js/player.js`):** o timer de 15s agora só aborta se nenhum byte tiver chegado (`!gotBytes`), evitando derrubar streams que já estão recebendo dados.
+- **Logs de diagnóstico (`js/player.js`):** adicionados logs para recebimento inicial de dados (`STATISTICS_INFO`), `loadedmetadata`, `canplay` e eventual bloqueio de `play()`.
+- **WebGL (`js/render.js`):** `<video>` permanece visível até o primeiro frame real (`readyState >= 2 && videoWidth > 0`) antes de ativar a camada WebGL.
+
+### Arquivos impactados
+- `js/player.js`, `js/render.js`, `historico.md`
+
+---
+
+## 2026-12-15 — Fallback automático para flv.js e ajuste visual nos cards de passo
+
+### Resumo do que foi feito
+- **Motor duplo (`index.html`, `js/player.js`):** adicionado `flv.js@1.6.2` com fallback automático caso o `mpegts.js` falhe em streams FLV (e alternância automática na reconexão). Restaurado `hasAudio: false, hasVideo: true` no `mpegts.js` e removido `player.play()` antecipado antes de `canplay`.
+- **Diagnóstico visível (`js/app.js`):** durante `Reconectando em Xs...`, o texto do último erro agora é exibido na tela para facilitar o diagnóstico.
+- **UI (`css/style.css`):** adicionado `display: block` em `.step-title` e `.step-description` para evitar texto colado nos cards de configuração.
+
+### Arquivos impactados
+- `index.html`, `css/style.css`, `js/player.js`, `js/app.js`, `historico.md`
+
+---
+
+## 2026-12-15 — Correção de conexão no mpegts.js (worker, stash e reset)
+
+### Resumo do que foi feito
+- **Causa:** `enableWorker: true` falha ao abrir via `file://` ou contextos sem Blob Worker; `enableStashBuffer: true` (128 KB) e `hasAudio: false` podiam atrasar/travar o início do stream FLV da Anycubic; `video.load()` em `resetVideo()` podia disparar evento `error` residual.
+- **Correção (`js/player.js`, `js/app.js`):**
+  - Configurado `enableWorker: false`, `enableStashBuffer: false`, `stashInitialSize: 64` e removido `hasAudio: false`/`hasVideo: true` forçados (mantendo compatibilidade com o stream FLV original).
+  - Removido `video.load()` de `resetVideo()` e adicionado guarda `video.currentSrc || video.srcObject` no listener `error`.
+  - Exibido o detalhe técnico do erro junto ao diagnóstico na UI.
+
+### Arquivos impactados
+- `js/player.js`, `js/app.js`, `historico.md`
+
+---
+
+## 2026-12-15 — Correção de pisca-pisca no vídeo e status de buffer
+
+### Resumo do que foi feito
+- **Causa:** o `liveSync` acelerado (1.15x) + `liveBufferLatencyMinRemain: 0.3s` esvaziava o buffer em streams de câmera com jitter, disparando `waiting` continuamente; a UI exibia o overlay escuro de carregamento em cima do vídeo a cada `buffering`.
+- **Correção (`js/player.js`, `js/app.js`):**
+  - Removido `liveSync` agressivo, habilitado `enableStashBuffer: true` (128 KB) e ajustado `liveBufferLatencyMaxLatency: 2.5s` / `liveBufferLatencyMinRemain: 0.8s`.
+  - Adicionado debounce de 700ms no evento `waiting` antes de entrar em `buffering`, e restauração imediata para `playing` ao receber novo frame.
+  - A UI não exibe mais o overlay escuro sobre o vídeo durante `buffering` quando já existe imagem renderizada (`readyState >= 2`).
+
+### Arquivos impactados
+- `js/player.js`, `js/app.js`, `historico.md`
+
+---
+
+## 2026-12-15 — Reescrita modular completa (Fases 1 a 5)
+
+### Resumo do que foi feito
+- **Backup do original:** preservada cópia fiel em `Remote-cam.original.html` e atualizado `Remote-cam.html` para redirecionar automaticamente para `index.html` mantendo parâmetros de URL.
+- **Correções e novo player (`js/player.js`, `js/utils.js`):**
+  - Migração de `flv.js` para `mpegts.js@1.8.2` com `liveBufferLatencyChasing`, `liveSync` e suporte a iOS (`playsinline` / `ManagedMediaSource`).
+  - Correção de listeners duplicados no `<video>`, tempestade de reconexões (agora com backoff exponencial 2s–30s), etapas de setup falsas, bloqueio de *mixed content* com diagnóstico guiado e watchdog de stream congelado.
+  - Perfis de impressora salvos, validação de IP/porta, teste de conexão e notificações toast no lugar de `alert()`.
+- **Internacionalização (`js/i18n.js`):** 10 idiomas (`pt-BR`, `en`, `es`, `fr`, `de`, `it`, `ru`, `ja`, `zh-CN`, `ko`) com detecção automática, seletor no cabeçalho e persistência.
+- **Melhoria de imagem e captura (`js/render.js`, `js/capture.js`):**
+  - Processamento em **WebGL** com nitidez adaptativa **AMD FidelityFX CAS**, brilho, contraste, saturação, gama, matiz, modo noturno e redução de ruído leve (com fallback para filtros CSS).
+  - Rotação 90°/180°/270°, espelhamento H/V, zoom/pan (roda do mouse, arraste, pinça e duplo clique), overlays (grade 3x3, mira, relógio, marca d'água), PiP e tela cheia.
+  - Snapshot PNG com data/hora, gravação de vídeo (`MediaRecorder`) e **timelapse no navegador**.
+- **Compartilhamento web P2P e chat (`js/share.js`):**
+  - Transmissão ao vivo sem servidor via **Trystero (`0.27.0`)** sobre WebRTC + relays Nostr, com geração de link e **QR Code** (`qrcode-generator@2.0.4`), senha opcional, limite de espectadores, configuração opcional de TURN e **Modo OBS (`?obs=1`)**.
+  - Chat ao vivo com apelidos, cores únicas, proteção anti-XSS (`textContent`), modo lento, moderação (expulsar/desativar chat) e reações flutuantes sobre o vídeo.
+- **Monitoramento, PWA e extras (`js/monitor.js`, `manifest.webmanifest`, `icons/icon.svg`, `js/app.js`, `css/style.css`):**
+  - Detector de parada/inatividade por diferença entre frames com gráfico sparkline, alerta sonoro e `Notification API`.
+  - Wake Lock, tema claro/escuro, atalhos de teclado e manifesto PWA.
+- **Documentação e testes (`README.md`, `tests/core.test.mjs`):** guia de uso local, P2P, OBS e escala com `go2rtc` / `MediaMTX` + Cloudflare Tunnel.
+
+### Principais arquivos impactados
+- `index.html`, `Remote-cam.html`, `Remote-cam.original.html`, `css/style.css`, `manifest.webmanifest`, `icons/icon.svg`
+- `js/utils.js`, `js/i18n.js`, `js/player.js`, `js/render.js`, `js/capture.js`, `js/monitor.js`, `js/share.js`, `js/app.js`
+- `tests/core.test.mjs`, `README.md`, `historico.md`
+
+### Status dos testes e verificação
+- `node --test tests/core.test.mjs`: **8/8 testes passaram** (utilitários de URL/validação/segurança e completude dos 10 idiomas no dicionário i18n).
+- Observação: validação visual/fluxo P2P ao vivo com uma impressora real na rede LAN deve ser testada diretamente no navegador.
