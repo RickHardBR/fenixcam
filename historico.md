@@ -1,5 +1,15 @@
 # Histórico de Alterações — Remote Cam
 
+## 2026-12-16 — Atalho Admin P2P no aviso de Mixed Content
+
+### Resumo do que foi feito
+- **UI (`index.html`, `js/app.js`, `js/i18n.js`):** adicionado botão `🔑 Entrar como Admin (P2P)` diretamente no aviso de bloqueio Mixed Content quando a página é aberta via HTTPS (Vercel / GitHub Pages), facilitando a conexão como Admin remoto.
+
+### Arquivos impactados
+- `index.html`, `js/app.js`, `js/i18n.js`, `historico.md`
+
+---
+
 ## 2026-12-16 — Modo Admin com cofre AES-256-GCM e controle remoto HMAC
 
 ### Resumo do que foi feito

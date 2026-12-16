@@ -184,12 +184,14 @@
     const ltxt = $('loadingText');
     const diag = $('diagText');
     const retry = $('diagRetryBtn');
+    const diagAdmin = $('diagAdminBtn');
     const stopOverlayBtn = $('diagStopBtn');
 
     dot.className = 'status-dot';
     txt.className = 'status-value';
     diag.classList.add('hidden');
     retry.classList.add('hidden');
+    diagAdmin.classList.add('hidden');
     stopOverlayBtn.classList.add('hidden');
     spinner.classList.remove('hidden');
 
@@ -225,7 +227,8 @@
         diag.classList.remove('hidden');
       }
       if (!isViewer) {
-        retry.classList.remove('hidden');
+        if (info.code === 'mixed') diagAdmin.classList.remove('hidden');
+        else retry.classList.remove('hidden');
         stopOverlayBtn.classList.remove('hidden');
       }
     } else if (st === 'paused') {
@@ -243,7 +246,8 @@
       diag.textContent = info.detail ? `${t(diagKey)} (${info.detail})` : t(diagKey);
       diag.classList.remove('hidden');
       if (!isViewer) {
-        retry.classList.remove('hidden');
+        if (info.code === 'mixed') diagAdmin.classList.remove('hidden');
+        else retry.classList.remove('hidden');
         stopOverlayBtn.classList.remove('hidden');
       }
     } else {
@@ -289,6 +293,10 @@
     else player.reconnect();
   });
   $('diagStopBtn').addEventListener('click', () => player.stop());
+  $('diagAdminBtn').addEventListener('click', () => {
+    if (adminSession) $('adminConnectBtn').click();
+    else $('adminBtn').click();
+  });
 
   // ---------- Controles da barra ----------
   $('playBtn').addEventListener('click', () => {
