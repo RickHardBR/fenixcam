@@ -8,6 +8,7 @@ const require = createRequire(import.meta.url);
 const utils = require('../js/utils.js');
 const i18n = require('../js/i18n.js');
 const auth = require('../js/auth.js');
+const screen = require('../js/screen.js');
 
 test('buildUrl monta URLs HTTP/HTTPS/WS corretamente', () => {
   assert.equal(utils.buildUrl('http', '192.168.1.6', '18088/flv'), 'http://192.168.1.6:18088/flv');
@@ -137,10 +138,32 @@ test('FenixCam.html standalone existe, esta limpo e posiciona engrenagem no head
   assert.ok(html.includes('RC.createPlayer'));
   assert.ok(html.includes('RC.createShare'));
   assert.ok(html.includes('RC.VAULT = null'));
+  assert.ok(html.includes('RC.createScreenStudio'));
   assert.ok(html.includes('https://fenixcam.vercel.app/'));
   assert.equal(/rickhard/i.test(html), false);
   const idxStatus = html.indexOf('id="connectionStatus"');
   const idxConfig = html.indexOf('id="configBtn"');
   const idxProfile = html.indexOf('id="profileSelect"');
   assert.ok(idxStatus > 0 && idxConfig > idxStatus && idxProfile > idxConfig);
+});
+
+test('computeLayoutRects calcula single, pip, side e grid para 0..4 fontes', () => {
+  assert.deepEqual(screen.computeLayoutRects('pip', 0, 1920, 1080), []);
+  assert.deepEqual(screen.computeLayoutRects('single', 3, 1920, 1080), [{ x: 0, y: 0, w: 1920, h: 1080, pip: false }]);
+
+  const pip2 = screen.computeLayoutRects('pip', 2, 1920, 1080);
+  assert.equal(pip2.length, 2);
+  assert.equal(pip2[0].pip, false);
+  assert.equal(pip2[1].pip, true);
+  assert.ok(pip2[1].x > 1000 && pip2[1].y > 500);
+
+  const side2 = screen.computeLayoutRects('side', 2, 1920, 1080);
+  assert.deepEqual(side2, [
+    { x: 0, y: 0, w: 960, h: 1080, pip: false },
+    { x: 960, y: 0, w: 960, h: 1080, pip: false }
+  ]);
+
+  const grid4 = screen.computeLayoutRects('grid', 4, 1280, 720);
+  assert.equal(grid4.length, 4);
+  assert.deepEqual(grid4[3], { x: 640, y: 360, w: 640, h: 360, pip: false });
 });

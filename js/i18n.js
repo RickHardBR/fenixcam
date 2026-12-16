@@ -250,7 +250,35 @@
       'toast.adminOffline': 'Transmissão do Admin não encontrada. Inicie a live no PC Host primeiro.',
       'toast.copyFail': 'Não foi possível copiar automaticamente.',
       'toast.safariHost': 'Seu navegador não suporta video.captureStream() para transmitir. Use Chrome, Edge ou Firefox como Host.',
-      'toast.mjpegNoCors': 'Câmera MJPEG sem cabeçalho CORS: exibição local funciona, mas o navegador bloqueia captura para P2P/filtros WebGL.'
+      'toast.mjpegNoCors': 'Câmera MJPEG sem cabeçalho CORS: exibição local funciona, mas o navegador bloqueia captura para P2P/filtros WebGL.',
+      'btn.mute': 'Silenciar som',
+      'btn.unmute': 'Ativar som',
+      'screen.title': '🖥️ Tela(s) do PC & Webcam (estilo Discord)',
+      'screen.startBtn': '🖥️ Transmitir Tela do PC',
+      'screen.quickBtn': 'Compartilhar tela do PC',
+      'screen.addScreen': '+ 🖥️ Tela / Janela',
+      'screen.addWebcam': '+ 📹 Webcam',
+      'screen.stopAll': '⏹ Parar telas',
+      'screen.layout': 'Layout',
+      'screen.layoutSingle': 'Tela única',
+      'screen.layoutPip': 'PiP (Principal + canto)',
+      'screen.layoutSide': 'Lado a lado',
+      'screen.layoutGrid': 'Grade 2x2',
+      'screen.quality': 'Perfil',
+      'screen.qualityDetail': 'Texto nítido (1080p 30fps)',
+      'screen.qualityMotion': 'Fluido (720p 60fps)',
+      'screen.sysAudio': '🔊 Áudio do sistema/aba',
+      'screen.micOn': '🎙️ Microfone: Ligado',
+      'screen.micOff': '🎙️ Ligar Microfone',
+      'screen.micMute': '🔇 Mutar Mic',
+      'screen.micUnmute': '🔊 Desmutar Mic',
+      'screen.primary': 'Principal',
+      'screen.remove': 'Remover',
+      'screen.maxSources': 'Limite máximo de 4 fontes simultâneas atingido.',
+      'screen.needHttps': 'Navegadores exigem HTTPS para capturar tela.',
+      'screen.openHttps': 'Abrir em fenixcam.vercel.app ↗',
+      'screen.active': 'Captura de tela/PC ativa',
+      'screen.audioAvail': 'Esta transmissão tem áudio! Clique em 🔇 na barra para ouvir.'
     },
 
     en: {
@@ -486,7 +514,35 @@
       'toast.adminOffline': 'Admin broadcast not found. Start Go Live on the Host PC first.',
       'toast.copyFail': 'Could not copy automatically.',
       'toast.safariHost': 'Your browser lacks video.captureStream() to broadcast. Use Chrome, Edge or Firefox as Host.',
-      'toast.mjpegNoCors': 'MJPEG camera lacks CORS headers: local viewing works, but browser blocks capture for P2P/WebGL filters.'
+      'toast.mjpegNoCors': 'MJPEG camera lacks CORS headers: local viewing works, but browser blocks capture for P2P/WebGL filters.',
+      'btn.mute': 'Mute audio',
+      'btn.unmute': 'Unmute audio',
+      'screen.title': '🖥️ PC Screen(s) & Webcam (Discord-style)',
+      'screen.startBtn': '🖥️ Share PC Screen',
+      'screen.quickBtn': 'Share PC Screen',
+      'screen.addScreen': '+ 🖥️ Screen / Window',
+      'screen.addWebcam': '+ 📹 Webcam',
+      'screen.stopAll': '⏹ Stop screens',
+      'screen.layout': 'Layout',
+      'screen.layoutSingle': 'Single view',
+      'screen.layoutPip': 'PiP (Main + corner)',
+      'screen.layoutSide': 'Side by side',
+      'screen.layoutGrid': 'Grid 2x2',
+      'screen.quality': 'Quality',
+      'screen.qualityDetail': 'Sharp text (1080p 30fps)',
+      'screen.qualityMotion': 'Smooth (720p 60fps)',
+      'screen.sysAudio': '🔊 System/tab audio',
+      'screen.micOn': '🎙️ Mic: On',
+      'screen.micOff': '🎙️ Enable Mic',
+      'screen.micMute': '🔇 Mute Mic',
+      'screen.micUnmute': '🔊 Unmute Mic',
+      'screen.primary': 'Primary',
+      'screen.remove': 'Remove',
+      'screen.maxSources': 'Maximum of 4 simultaneous sources reached.',
+      'screen.needHttps': 'Browsers require HTTPS to capture your screen.',
+      'screen.openHttps': 'Open on fenixcam.vercel.app ↗',
+      'screen.active': 'PC Screen capture active',
+      'screen.audioAvail': 'This stream has audio! Click 🔇 on the toolbar to listen.'
     },
 
     es: {
@@ -573,7 +629,16 @@
       'toast.invalidHost': 'IP o dominio inválido.', 'toast.invalidPort': 'Puerto o ruta inválida.',
       'toast.wrongPass': 'Contraseña incorrecta o sala no disponible.', 'toast.roomFull': 'Sala llena.', 'toast.needPass': 'Ingresa la contraseña de la sala.', 'toast.roomTimeout': 'No se pudo conectar: verifica la contraseña o si el directo está activo.', 'toast.tlEmpty': 'No se capturaron cuadros.', 'toast.tlLimit': 'Límite del timelapse alcanzado ({n} cuadros).', 'toast.adminOffline': 'Transmisión del Admin no encontrada.', 'toast.copyFail': 'No se pudo copiar.',
       'toast.safariHost': 'Este navegador no soporta captureStream(). Usa Chrome, Edge o Firefox.',
-      'toast.mjpegNoCors': 'Cámara MJPEG sin CORS: funciona en pantalla local, pero el navegador bloquea captura para P2P/WebGL.'
+      'toast.mjpegNoCors': 'Cámara MJPEG sin CORS: funciona en pantalla local, pero el navegador bloquea captura para P2P/WebGL.',
+      'btn.mute': 'Silenciar audio', 'btn.unmute': 'Activar audio',
+      'screen.title': '🖥️ Pantalla(s) PC y Webcam (estilo Discord)', 'screen.startBtn': '🖥️ Compartir Pantalla PC',
+      'screen.quickBtn': 'Compartir pantalla PC', 'screen.addScreen': '+ 🖥️ Pantalla / Ventana', 'screen.addWebcam': '+ 📹 Webcam', 'screen.stopAll': '⏹ Detener',
+      'screen.layout': 'Diseño', 'screen.layoutSingle': 'Una pantalla', 'screen.layoutPip': 'PiP (Principal + esquina)', 'screen.layoutSide': 'Lado a lado', 'screen.layoutGrid': 'Cuadrícula 2x2',
+      'screen.quality': 'Perfil', 'screen.qualityDetail': 'Texto nítido (1080p 30fps)', 'screen.qualityMotion': 'Fluido (720p 60fps)',
+      'screen.sysAudio': '🔊 Audio del sistema', 'screen.micOn': '🎙️ Mic: Activo', 'screen.micOff': '🎙️ Activar Mic', 'screen.micMute': '🔇 Silenciar Mic', 'screen.micUnmute': '🔊 Activar Mic',
+      'screen.primary': 'Principal', 'screen.remove': 'Quitar', 'screen.maxSources': 'Máximo de 4 fuentes simultáneas.',
+      'screen.needHttps': 'El navegador requiere HTTPS para capturar pantalla.', 'screen.openHttps': 'Abrir en fenixcam.vercel.app ↗',
+      'screen.active': 'Captura de pantalla activa', 'screen.audioAvail': '¡Esta transmisión tiene audio! Pulsa 🔇 para escuchar.'
     },
 
     fr: {
@@ -660,7 +725,16 @@
       'toast.invalidHost': 'IP ou domaine invalide.', 'toast.invalidPort': 'Port/chemin invalide.',
       'toast.wrongPass': 'Mot de passe incorrect.', 'toast.roomFull': 'Salon plein.', 'toast.needPass': 'Entrez le mot de passe du salon.', 'toast.roomTimeout': 'Connexion impossible : vérifiez le mot de passe ou le direct.', 'toast.tlEmpty': 'Aucune image capturée.', 'toast.tlLimit': 'Limite du timelapse atteinte ({n} images).', 'toast.adminOffline': 'Diffusion Admin introuvable.', 'toast.copyFail': 'Copie impossible.',
       'toast.safariHost': 'captureStream() non supporté sur ce navigateur.',
-      'toast.mjpegNoCors': 'Caméra MJPEG sans en-tête CORS : affichage local OK, mais capture P2P/WebGL bloquée par le navigateur.'
+      'toast.mjpegNoCors': 'Caméra MJPEG sans en-tête CORS : affichage local OK, mais capture P2P/WebGL bloquée par le navigateur.',
+      'btn.mute': 'Couper le son', 'btn.unmute': 'Activer le son',
+      'screen.title': '🖥️ Écran(s) PC & Webcam (style Discord)', 'screen.startBtn': '🖥️ Partager l\'écran PC',
+      'screen.quickBtn': 'Partager l\'écran PC', 'screen.addScreen': '+ 🖥️ Écran / Fenêtre', 'screen.addWebcam': '+ 📹 Webcam', 'screen.stopAll': '⏹ Arrêter',
+      'screen.layout': 'Disposition', 'screen.layoutSingle': 'Vue unique', 'screen.layoutPip': 'PiP (Principal + coin)', 'screen.layoutSide': 'Côte à côte', 'screen.layoutGrid': 'Grille 2x2',
+      'screen.quality': 'Profil', 'screen.qualityDetail': 'Texte net (1080p 30fps)', 'screen.qualityMotion': 'Fluide (720p 60fps)',
+      'screen.sysAudio': '🔊 Audio système/onglet', 'screen.micOn': '🎙️ Micro : Activé', 'screen.micOff': '🎙️ Activer Micro', 'screen.micMute': '🔇 Muet', 'screen.micUnmute': '🔊 Réactiver',
+      'screen.primary': 'Principal', 'screen.remove': 'Retirer', 'screen.maxSources': 'Maximum de 4 sources simultanées.',
+      'screen.needHttps': 'HTTPS requis pour le partage d\'écran.', 'screen.openHttps': 'Ouvrir sur fenixcam.vercel.app ↗',
+      'screen.active': 'Capture d\'écran active', 'screen.audioAvail': 'Ce flux contient de l\'audio ! Cliquez sur 🔇 pour écouter.'
     },
 
     de: {
@@ -747,7 +821,16 @@
       'toast.invalidHost': 'Ungültige IP/Domain.', 'toast.invalidPort': 'Ungültiger Port/Pfad.',
       'toast.wrongPass': 'Falsches Passwort.', 'toast.roomFull': 'Raum ist voll.', 'toast.needPass': 'Bitte Raumpasswort eingeben.', 'toast.roomTimeout': 'Verbindung fehlgeschlagen: Passwort oder Stream prüfen.', 'toast.tlEmpty': 'Keine Bilder aufgenommen.', 'toast.tlLimit': 'Zeitraffer-Limit erreicht ({n} Bilder).', 'toast.adminOffline': 'Admin-Stream nicht gefunden.', 'toast.copyFail': 'Kopieren fehlgeschlagen.',
       'toast.safariHost': 'Browser unterstützt kein captureStream().',
-      'toast.mjpegNoCors': 'MJPEG-Kamera ohne CORS: lokale Anzeige OK, aber Browser blockiert P2P/WebGL-Aufnahme.'
+      'toast.mjpegNoCors': 'MJPEG-Kamera ohne CORS: lokale Anzeige OK, aber Browser blockiert P2P/WebGL-Aufnahme.',
+      'btn.mute': 'Ton aus', 'btn.unmute': 'Ton an',
+      'screen.title': '🖥️ PC-Bildschirm(e) & Webcam (Discord-Stil)', 'screen.startBtn': '🖥️ Bildschirm teilen',
+      'screen.quickBtn': 'Bildschirm teilen', 'screen.addScreen': '+ 🖥️ Bildschirm / Fenster', 'screen.addWebcam': '+ 📹 Webcam', 'screen.stopAll': '⏹ Stoppen',
+      'screen.layout': 'Layout', 'screen.layoutSingle': 'Einzelansicht', 'screen.layoutPip': 'PiP (Haupt + Ecke)', 'screen.layoutSide': 'Nebeneinander', 'screen.layoutGrid': '2x2 Raster',
+      'screen.quality': 'Qualität', 'screen.qualityDetail': 'Scharfer Text (1080p 30fps)', 'screen.qualityMotion': 'Flüssig (720p 60fps)',
+      'screen.sysAudio': '🔊 System-/Tab-Audio', 'screen.micOn': '🎙️ Mikro: An', 'screen.micOff': '🎙️ Mikrofon an', 'screen.micMute': '🔇 Stumm', 'screen.micUnmute': '🔊 Aktiv',
+      'screen.primary': 'Haupt', 'screen.remove': 'Entfernen', 'screen.maxSources': 'Maximal 4 gleichzeitige Quellen.',
+      'screen.needHttps': 'Browser erfordern HTTPS für Bildschirmfreigabe.', 'screen.openHttps': 'Auf fenixcam.vercel.app öffnen ↗',
+      'screen.active': 'Bildschirmaufnahme aktiv', 'screen.audioAvail': 'Dieser Stream hat Audio! Klicke auf 🔇 zum Hören.'
     },
 
     it: {
@@ -834,7 +917,16 @@
       'toast.invalidHost': 'IP o dominio non valido.', 'toast.invalidPort': 'Porta/percorso non valido.',
       'toast.wrongPass': 'Password errata.', 'toast.roomFull': 'Stanza piena.', 'toast.needPass': 'Inserisci la password della stanza.', 'toast.roomTimeout': 'Impossibile connettersi: verifica password o diretta.', 'toast.tlEmpty': 'Nessun frame catturato.', 'toast.tlLimit': 'Limite timelapse raggiunto ({n} frame).', 'toast.adminOffline': 'Diretta Admin non trovata.', 'toast.copyFail': 'Copia non riuscita.',
       'toast.safariHost': 'Browser senza captureStream().',
-      'toast.mjpegNoCors': 'Camera MJPEG senza CORS: visione locale OK, ma cattura P2P/WebGL bloccata dal browser.'
+      'toast.mjpegNoCors': 'Camera MJPEG senza CORS: visione locale OK, ma cattura P2P/WebGL bloccata dal browser.',
+      'btn.mute': 'Disattiva audio', 'btn.unmute': 'Attiva audio',
+      'screen.title': '🖥️ Schermo PC e Webcam (stile Discord)', 'screen.startBtn': '🖥️ Condividi Schermo PC',
+      'screen.quickBtn': 'Condividi schermo PC', 'screen.addScreen': '+ 🖥️ Schermo / Finestra', 'screen.addWebcam': '+ 📹 Webcam', 'screen.stopAll': '⏹ Ferma',
+      'screen.layout': 'Layout', 'screen.layoutSingle': 'Vista singola', 'screen.layoutPip': 'PiP (Principale + angolo)', 'screen.layoutSide': 'Fianco a fianco', 'screen.layoutGrid': 'Griglia 2x2',
+      'screen.quality': 'Profilo', 'screen.qualityDetail': 'Testo nitido (1080p 30fps)', 'screen.qualityMotion': 'Fluido (720p 60fps)',
+      'screen.sysAudio': '🔊 Audio sistema/scheda', 'screen.micOn': '🎙️ Mic: Attivo', 'screen.micOff': '🎙️ Attiva Mic', 'screen.micMute': '🔇 Muto', 'screen.micUnmute': '🔊 Riattiva',
+      'screen.primary': 'Principale', 'screen.remove': 'Rimuovi', 'screen.maxSources': 'Massimo 4 sorgenti simultanee.',
+      'screen.needHttps': 'I browser richiedono HTTPS per catturare lo schermo.', 'screen.openHttps': 'Apri su fenixcam.vercel.app ↗',
+      'screen.active': 'Acquisizione schermo attiva', 'screen.audioAvail': 'Questa diretta ha audio! Clicca su 🔇 per ascoltare.'
     },
 
     ru: {
@@ -921,7 +1013,16 @@
       'toast.invalidHost': 'Неверный IP/домен.', 'toast.invalidPort': 'Неверный порт/путь.',
       'toast.wrongPass': 'Неверный пароль.', 'toast.roomFull': 'Комната заполнена.', 'toast.needPass': 'Введите пароль комнаты.', 'toast.roomTimeout': 'Не удалось подключиться: проверьте пароль или эфир.', 'toast.tlEmpty': 'Нет кадров для таймлапса.', 'toast.tlLimit': 'Достигнут лимит кадров ({n}).', 'toast.adminOffline': 'Эфир админа не найден.', 'toast.copyFail': 'Не удалось скопировать.',
       'toast.safariHost': 'Браузер не поддерживает captureStream().',
-      'toast.mjpegNoCors': 'MJPEG без CORS: просмотр работает, но браузер блокирует захват для P2P и WebGL.'
+      'toast.mjpegNoCors': 'MJPEG без CORS: просмотр работает, но браузер блокирует захват для P2P и WebGL.',
+      'btn.mute': 'Выключить звук', 'btn.unmute': 'Включить звук',
+      'screen.title': '🖥️ Экран(ы) ПК и Вебкамера (как в Discord)', 'screen.startBtn': '🖥️ Показать экран ПК',
+      'screen.quickBtn': 'Поделиться экраном ПК', 'screen.addScreen': '+ 🖥️ Экран / Окно', 'screen.addWebcam': '+ 📹 Вебкамера', 'screen.stopAll': '⏹ Стоп',
+      'screen.layout': 'Макет', 'screen.layoutSingle': 'Один экран', 'screen.layoutPip': 'PiP (Основа + угол)', 'screen.layoutSide': 'Рядом', 'screen.layoutGrid': 'Сетка 2x2',
+      'screen.quality': 'Профиль', 'screen.qualityDetail': 'Чёткий текст (1080p 30fps)', 'screen.qualityMotion': 'Плавно (720p 60fps)',
+      'screen.sysAudio': '🔊 Звук системы', 'screen.micOn': '🎙️ Микрофон: Вкл', 'screen.micOff': '🎙️ Вкл. микрофон', 'screen.micMute': '🔇 Заглушить', 'screen.micUnmute': '🔊 Включить',
+      'screen.primary': 'Главный', 'screen.remove': 'Убрать', 'screen.maxSources': 'Максимум 4 источника одновременно.',
+      'screen.needHttps': 'Для захвата экрана требуется HTTPS.', 'screen.openHttps': 'Открыть на fenixcam.vercel.app ↗',
+      'screen.active': 'Захват экрана ПК активен', 'screen.audioAvail': 'В эфире есть звук! Нажмите 🔇 на панели.'
     },
 
     ja: {
@@ -1008,7 +1109,16 @@
       'toast.invalidHost': '有効なIP/ドメインを入力してください。', 'toast.invalidPort': 'ポート/パスが無効です。',
       'toast.wrongPass': 'パスワードが違います。', 'toast.roomFull': '満員です。', 'toast.needPass': 'パスワードを入力してください。', 'toast.roomTimeout': '接続できません：パスワードまたは配信を確認してください。', 'toast.tlEmpty': 'フレームがありません。', 'toast.tlLimit': 'タイムラプス上限 ({n}枚) に達しました。', 'toast.adminOffline': '管理者の配信が見つかりません。', 'toast.copyFail': 'コピーできませんでした。',
       'toast.safariHost': 'このブラウザはcaptureStream()非対応です。',
-      'toast.mjpegNoCors': 'MJPEGにCORSヘッダーがありません：ローカル視聴は可能ですがP2P配信・WebGLは制限されます。'
+      'toast.mjpegNoCors': 'MJPEGにCORSヘッダーがありません：ローカル視聴は可能ですがP2P配信・WebGLは制限されます。',
+      'btn.mute': 'ミュート', 'btn.unmute': 'ミュート解除',
+      'screen.title': '🖥️ PC画面＆Webカメラ配信 (Discord風)', 'screen.startBtn': '🖥️ PC画面を共有',
+      'screen.quickBtn': 'PC画面を共有', 'screen.addScreen': '+ 🖥️ 画面 / ウィンドウ', 'screen.addWebcam': '+ 📹 Webカメラ', 'screen.stopAll': '⏹ 停止',
+      'screen.layout': 'レイアウト', 'screen.layoutSingle': '単一表示', 'screen.layoutPip': 'PiP (メイン+小窓)', 'screen.layoutSide': '左右分割', 'screen.layoutGrid': '2x2グリッド',
+      'screen.quality': '画質プロファイル', 'screen.qualityDetail': '文字くっきり (1080p 30fps)', 'screen.qualityMotion': '滑らか (720p 60fps)',
+      'screen.sysAudio': '🔊 システム/タブ音声', 'screen.micOn': '🎙️ マイク: ON', 'screen.micOff': '🎙️ マイクON', 'screen.micMute': '🔇 ミュート', 'screen.micUnmute': '🔊 解除',
+      'screen.primary': 'メイン', 'screen.remove': '削除', 'screen.maxSources': '同時ソースは最大4つまでです。',
+      'screen.needHttps': '画面共有にはHTTPS環境が必要です。', 'screen.openHttps': 'fenixcam.vercel.app で開く ↗',
+      'screen.active': 'PC画面キャプチャ中', 'screen.audioAvail': '音声付きの配信です！🔇を押して再生できます。'
     },
 
     'zh-CN': {
@@ -1095,7 +1205,16 @@
       'toast.invalidHost': '请输入有效的 IP 或域名。', 'toast.invalidPort': '端口或路径无效。',
       'toast.wrongPass': '密码错误或房间不可用。', 'toast.roomFull': '房间人数已满。', 'toast.needPass': '请输入房间密码。', 'toast.roomTimeout': '无法连接：请检查密码或直播是否开启。', 'toast.tlEmpty': '未捕获到延时摄影画面。', 'toast.tlLimit': '已达到延时摄影帧数上限 ({n})。', 'toast.adminOffline': '未找到管理员直播，请先在主机开启。', 'toast.copyFail': '无法自动复制。',
       'toast.safariHost': '此浏览器不支持 captureStream() 推流。',
-      'toast.mjpegNoCors': 'MJPEG 摄像头缺少 CORS 响应头：本地可看，但浏览器限制 P2P 直播与 WebGL 滤镜。'
+      'toast.mjpegNoCors': 'MJPEG 摄像头缺少 CORS 响应头：本地可看，但浏览器限制 P2P 直播与 WebGL 滤镜。',
+      'btn.mute': '静音', 'btn.unmute': '取消静音',
+      'screen.title': '🖥️ 电脑屏幕与摄像头共享 (Discord 风格)', 'screen.startBtn': '🖥️ 共享电脑屏幕',
+      'screen.quickBtn': '共享电脑屏幕', 'screen.addScreen': '+ 🖥️ 屏幕 / 窗口', 'screen.addWebcam': '+ 📹 摄像头', 'screen.stopAll': '⏹ 停止共享',
+      'screen.layout': '布局', 'screen.layoutSingle': '单画面', 'screen.layoutPip': '画中画 (主屏+角标)', 'screen.layoutSide': '左右并排', 'screen.layoutGrid': '2x2 网格',
+      'screen.quality': '画质模式', 'screen.qualityDetail': '文字清晰 (1080p 30fps)', 'screen.qualityMotion': '流畅动作 (720p 60fps)',
+      'screen.sysAudio': '🔊 系统/标签页声音', 'screen.micOn': '🎙️ 麦克风：已开启', 'screen.micOff': '🎙️ 开启麦克风', 'screen.micMute': '🔇 静音麦', 'screen.micUnmute': '🔊 开麦',
+      'screen.primary': '主画面', 'screen.remove': '移除', 'screen.maxSources': '最多同时支持 4 个画面源。',
+      'screen.needHttps': '浏览器要求在 HTTPS 下共享屏幕。', 'screen.openHttps': '前往 fenixcam.vercel.app ↗',
+      'screen.active': '电脑屏幕共享中', 'screen.audioAvail': '此直播包含声音！点击工具栏 🔇 收听。'
     },
 
     ko: {
@@ -1182,7 +1301,16 @@
       'toast.invalidHost': '유효한 IP/도메인을 입력하세요.', 'toast.invalidPort': '잘못된 포트/경로.',
       'toast.wrongPass': '비밀번호 오류 또는 방 없음.', 'toast.roomFull': '방이 가득 찼습니다.', 'toast.needPass': '방 비밀번호를 입력하세요.', 'toast.roomTimeout': '연결할 수 없습니다: 비밀번호 또는 방송 상태를 확인하세요.', 'toast.tlEmpty': '캡처된 프레임이 없습니다.', 'toast.tlLimit': '타임랩스 최대 프레임({n})에 도달했습니다.', 'toast.adminOffline': '관리자 방송을 찾을 수 없습니다.', 'toast.copyFail': '복사에 실패했습니다.',
       'toast.safariHost': '이 브라우저는 captureStream()을 지원하지 않습니다.',
-      'toast.mjpegNoCors': 'MJPEG 카메라에 CORS 헤더가 없습니다: 로컬 시청은 가능하지만 P2P/WebGL 캡처가 차단됩니다.'
+      'toast.mjpegNoCors': 'MJPEG 카메라에 CORS 헤더가 없습니다: 로컬 시청은 가능하지만 P2P/WebGL 캡처가 차단됩니다.',
+      'btn.mute': '음소거', 'btn.unmute': '음소거 해제',
+      'screen.title': '🖥️ PC 화면 및 웹캠 공유 (Discord 스타일)', 'screen.startBtn': '🖥️ PC 화면 공유',
+      'screen.quickBtn': 'PC 화면 공유', 'screen.addScreen': '+ 🖥️ 화면 / 창', 'screen.addWebcam': '+ 📹 웹캠', 'screen.stopAll': '⏹ 중지',
+      'screen.layout': '레이아웃', 'screen.layoutSingle': '단일 화면', 'screen.layoutPip': 'PiP (메인+모서리)', 'screen.layoutSide': '나란히 보기', 'screen.layoutGrid': '2x2 그리드',
+      'screen.quality': '화질 프로필', 'screen.qualityDetail': '텍스트 선명 (1080p 30fps)', 'screen.qualityMotion': '부드러움 (720p 60fps)',
+      'screen.sysAudio': '🔊 시스템/탭 오디오', 'screen.micOn': '🎙️ 마이크: 켜짐', 'screen.micOff': '🎙️ 마이크 켜기', 'screen.micMute': '🔇 음소거', 'screen.micUnmute': '🔊 해제',
+      'screen.primary': '주 화면', 'screen.remove': '제거', 'screen.maxSources': '최대 4개의 소스를 동시에 사용할 수 있습니다.',
+      'screen.needHttps': '화면 캡처에는 HTTPS가 필요합니다.', 'screen.openHttps': 'fenixcam.vercel.app에서 열기 ↗',
+      'screen.active': 'PC 화면 캡처 중', 'screen.audioAvail': '오디오가 포함된 방송입니다! 🔇 버튼을 눌러 들으세요.'
     }
   };
 

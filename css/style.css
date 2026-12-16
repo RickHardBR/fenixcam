@@ -370,6 +370,19 @@ input[type="range"] { accent-color: var(--orange); width: 100%; }
 .viewer-item { display: flex; align-items: center; gap: 0.4rem; background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 0.35rem 0.5rem; font-size: 0.8rem; }
 .viewer-item .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+.screen-box {
+  display: flex; flex-direction: column; gap: 0.55rem;
+  background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 0.65rem;
+}
+.source-list { display: flex; flex-direction: column; gap: 0.3rem; }
+.source-item {
+  display: flex; align-items: center; gap: 0.35rem;
+  background: var(--bg-2); border: 1px solid var(--border); border-radius: 8px; padding: 0.3rem 0.45rem; font-size: 0.78rem;
+}
+.source-item.primary { border-color: var(--orange); }
+.source-item .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.control-btn.audio-pulse { animation: pulse 1.3s infinite; background: var(--blue-light); border-color: var(--blue-light); }
+
 .qr-box { display: grid; place-items: center; background: #fff; border-radius: 10px; padding: 0.6rem; }
 .qr-box svg, .qr-box img { width: 180px; height: 180px; }
 .copy-row { display: flex; gap: 0.4rem; }

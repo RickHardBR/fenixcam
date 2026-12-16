@@ -363,9 +363,9 @@
         uptime: playingSince && state !== 'error' ? (Date.now() - playingSince) / 1000 : 0
       });
 
-      // Watchdog: stream travado sem erro (somente no modo LAN FLV/TS; WebRTC pausa/retoma sozinho)
+      // Watchdog: stream travado sem erro (somente no modo LAN FLV/TS; WebRTC e tela local ficam estaticos normalmente)
       const timeoutMs = mode === 'stream' ? 20000 : FREEZE_TIMEOUT_MS;
-      const stalled = (state === 'playing' || state === 'buffering') && !video.paused &&
+      const stalled = mode !== 'local-stream' && (state === 'playing' || state === 'buffering') && !video.paused &&
         performance.now() - lastFrameAt > timeoutMs;
       if (stalled) {
         log('Frozen stream detected (no new frames)', 'warn');
@@ -393,7 +393,7 @@
       get state() { return state; },
       get url() { return url; },
       get mode() { return mode; },
-      get format() { return mode === 'stream' ? 'webrtc' : activeFormat; },
+      get format() { return (mode === 'stream' || mode === 'local-stream') ? 'webrtc' : activeFormat; },
       get isMjpeg() { return mode === 'url' && activeFormat === 'mjpeg'; },
       get mjpegCorsOk() { return mjpegCorsOk; },
       isSupported,
@@ -409,16 +409,18 @@
       reconnect() {
         if (mode === 'url') { attempt = 0; playingSince = 0; userPaused = false; connect(); }
       },
-      /** Modo espectador: recebe MediaStream via WebRTC */
-      setStream(stream) {
+      /** Modo espectador (WebRTC) ou preview local de captura de tela/webcam */
+      setStream(stream, opts = {}) {
         clearTimers();
         clearMjpeg();
         destroyLib();
         video.classList.remove('hidden');
         activeFormat = 'webrtc';
-        mode = 'stream';
+        mode = opts.localPreview ? 'local-stream' : 'stream';
         userPaused = false;
         playingSince = 0;
+        lastFrameAt = performance.now();
+        if (opts.localPreview) video.muted = true;
         video.srcObject = stream;
         setState('connecting', { force: true });
         video.play().catch(() => {});

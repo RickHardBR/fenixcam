@@ -1,5 +1,19 @@
 # Histórico de Alterações — Remote Cam
 
+## 2026-12-16 — Transmissão de Tela(s) do PC, Webcam & Áudio estilo Discord
+
+### Resumo do que foi feito
+- **Novo estúdio de fontes múltiplas (`js/screen.js`):** implementado `RC.createScreenStudio()` e `computeLayoutRects()` suportando até 4 fontes simultâneas combinando telas/janelas/abas (`getDisplayMedia`) e webcam USB (`getUserMedia`), com compositor em canvas nos layouts **Tela única**, **PiP** (principal + miniatura no canto), **Lado a lado** e **Grade 2x2**, perfis **Texto nítido (1080p 30fps)** e **Fluido (720p 60fps)**, além de mixer Web Audio (`AudioContext`) combinando áudio do sistema/aba + microfone com botão de mutar.
+- **Player e Live P2P (`js/player.js`, `js/share.js`):** adicionado modo `local-stream` no player (sem watchdog falso de tela estática e preview mutado no Host) e `replaceHostStream()` em `share.js` para trocar telas/webcam ou ativar microfone ao vivo via WebRTC `replaceTrack`/`addStream` sem derrubar os espectadores conectados.
+- **Interface, Áudio do Espectador e Traduções (`index.html`, `css/style.css`, `js/app.js`, `js/i18n.js`):** adicionados painel de transmissão de telas/webcam na aba Transmitir, botão rápido 🖥️ na barra, botão **🖥️ Transmitir Tela do PC** no aviso HTTPS, controle de som 🔇/🔊 com pulso visual para o espectador (mantendo zoom/pan), mesclagem de track de áudio recebida em `srcObject` e 26 novas chaves traduzidas nos 10 idiomas.
+- **Documentação, build e testes (`README.md`, `tests/core.test.mjs`, `FenixCam.html`):** documentado o Passo 6 (compartilhamento de telas/webcam/áudio), adicionados testes unitários de `computeLayoutRects` e recompilado `FenixCam.html`.
+- **Status dos testes/build:** `node scripts/build-standalone.mjs` gerou `FenixCam.html` (338.6 KB) sem erros; verificação `vm.Script` aprovada em todos os `js/*.js` e nos 11 scripts inline do `FenixCam.html`; `node --test tests/core.test.mjs` concluído com **14/14 testes aprovados** (`0` falhas).
+
+### Arquivos impactados
+- `js/screen.js`, `js/player.js`, `js/share.js`, `js/app.js`, `js/i18n.js`, `index.html`, `css/style.css`, `README.md`, `tests/core.test.mjs`, `FenixCam.html`, `historico.md`
+
+---
+
 ## 2026-12-16 — Contador de visitas no site HTTPS e badges no GitHub
 
 ### Resumo do que foi feito

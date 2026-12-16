@@ -65,6 +65,7 @@
   const capture = RC.createCapture(video, renderer);
   const monitor = RC.createMonitor(video, $('monSpark'), mjpegImg);
   const share = RC.createShare(video, renderer);
+  const screenStudio = RC.createScreenStudio();
 
   $('rendererInfo').textContent = renderer.backend;
 
@@ -199,6 +200,7 @@
     const ltxt = $('loadingText');
     const diag = $('diagText');
     const retry = $('diagRetryBtn');
+    const diagScreen = $('diagScreenBtn');
     const diagAdmin = $('diagAdminBtn');
     const diagDownload = $('diagDownloadBtn');
     const stopOverlayBtn = $('diagStopBtn');
@@ -207,6 +209,7 @@
     txt.className = 'status-value';
     diag.classList.add('hidden');
     retry.classList.add('hidden');
+    diagScreen.classList.add('hidden');
     diagAdmin.classList.add('hidden');
     diagDownload.classList.add('hidden');
     stopOverlayBtn.classList.add('hidden');
@@ -246,6 +249,7 @@
       }
       if (!isViewer) {
         if (info.code === 'mixed') {
+          diagScreen.classList.remove('hidden');
           diagAdmin.classList.remove('hidden');
           diagDownload.classList.remove('hidden');
         } else {
@@ -269,6 +273,7 @@
       diag.classList.remove('hidden');
       if (!isViewer) {
         if (info.code === 'mixed') {
+          diagScreen.classList.remove('hidden');
           diagAdmin.classList.remove('hidden');
           diagDownload.classList.remove('hidden');
         } else {
@@ -321,7 +326,14 @@
     if (player.mode === 'idle') startActiveProfile();
     else player.reconnect();
   });
-  $('diagStopBtn').addEventListener('click', () => player.stop());
+  $('diagStopBtn').addEventListener('click', () => {
+    if (screenStudio.active) screenStudio.stopAll();
+    else player.stop();
+  });
+  $('diagScreenBtn').addEventListener('click', () => {
+    openTab('share');
+    $('addScreenBtn').click();
+  });
   $('diagAdminBtn').addEventListener('click', () => {
     if (adminSession) $('adminConnectBtn').click();
     else $('adminBtn').click();
@@ -336,10 +348,17 @@
     player.togglePause();
     renderPlayerState(player.paused ? 'paused' : 'playing');
   });
-  $('stopBtn').addEventListener('click', () => player.stop());
+  $('stopBtn').addEventListener('click', () => {
+    if (screenStudio.active) screenStudio.stopAll();
+    else player.stop();
+  });
   $('reconnectBtn').addEventListener('click', () => {
     if (player.mode === 'idle') startActiveProfile();
     else player.reconnect();
+  });
+  $('screenQuickBtn').addEventListener('click', () => {
+    openTab('share');
+    if (!screenStudio.active) $('addScreenBtn').click();
   });
   $('fullscreenBtn').addEventListener('click', () => {
     if (!document.fullscreenElement) stage.requestFullscreen().catch(() => {});
@@ -758,6 +777,25 @@
     }
   });
 
+  let audioNotified = false;
+  function updateAudioButton() {
+    const btn = $('audioBtn');
+    const ms = video.srcObject;
+    const hasAudio = !!(ms && ms.getAudioTracks && ms.getAudioTracks().length > 0);
+    btn.classList.toggle('hidden', !isViewer || !hasAudio);
+    btn.textContent = video.muted ? '🔇' : '🔊';
+    btn.classList.toggle('audio-pulse', hasAudio && video.muted);
+    const key = video.muted ? 'btn.unmute' : 'btn.mute';
+    btn.setAttribute('data-tip', t(key));
+    btn.setAttribute('aria-label', t(key));
+  }
+
+  $('audioBtn').addEventListener('click', () => {
+    video.muted = !video.muted;
+    video.play().catch(() => {});
+    updateAudioButton();
+  });
+
   share.on('stopped', () => {
     setChatEnabled(false);
     $('liveBadge').classList.add('hidden');
@@ -766,6 +804,9 @@
     $('liveViewers').textContent = '👁 0';
     $('chatViewers').textContent = '';
     $('goLiveBtn').textContent = t('share.goLive');
+    video.muted = true;
+    audioNotified = false;
+    $('audioBtn').classList.add('hidden');
   });
 
   share.on('viewers', (list) => {
@@ -797,7 +838,20 @@
   });
   share.on('chat', appendChat);
   share.on('reaction', ({ emoji }) => spawnReaction(emoji));
-  share.on('stream', (remoteStream) => player.setStream(remoteStream));
+  share.on('stream', (remoteStream) => {
+    const hasVideo = remoteStream.getVideoTracks().length > 0;
+    const hasAudio = remoteStream.getAudioTracks().length > 0;
+    if (!hasVideo && hasAudio && video.srcObject && video.srcObject.addTrack) {
+      remoteStream.getAudioTracks().forEach((at) => video.srcObject.addTrack(at));
+    } else {
+      player.setStream(remoteStream);
+    }
+    updateAudioButton();
+    if (isViewer && hasAudio && video.muted && !audioNotified) {
+      audioNotified = true;
+      toast(t('screen.audioAvail'), 'info', 5500);
+    }
+  });
   share.on('meta', (meta) => {
     if (share.role !== 'viewer') return;
     if (meta.watermark !== undefined) $('ovWatermarkInput').value = meta.watermark || '';
@@ -826,6 +880,88 @@
     }
   });
 
+  // ---------- Estudio de Tela(s) + Webcam + Mixer de Audio ----------
+  function renderScreenStudioUI(st) {
+    $('stopScreenBtn').classList.toggle('hidden', !st.active);
+    $('screenQuickBtn').classList.toggle('active', st.active);
+    $('screenLayout').value = st.layout;
+    $('screenQuality').value = st.quality;
+    $('micToggleBtn').textContent = t(st.micActive ? 'screen.micOn' : 'screen.micOff');
+    $('micMuteBtn').classList.toggle('hidden', !st.micActive);
+    $('micMuteBtn').textContent = t(st.micMuted ? 'screen.micUnmute' : 'screen.micMute');
+
+    const list = $('screenSourceList');
+    list.innerHTML = '';
+    list.classList.toggle('hidden', !st.sources.length);
+    st.sources.forEach((src) => {
+      const row = document.createElement('div');
+      row.className = `source-item${src.primary ? ' primary' : ''}`;
+      const icon = src.kind === 'webcam' ? '📹' : '🖥️';
+      const name = document.createElement('span');
+      name.className = 'name';
+      name.textContent = `${icon} ${src.label}`;
+      row.appendChild(name);
+      if (!src.primary) {
+        const pri = document.createElement('button');
+        pri.type = 'button';
+        pri.className = 'btn btn-secondary btn-sm';
+        pri.textContent = '⭐';
+        pri.title = t('screen.primary');
+        pri.onclick = () => screenStudio.makePrimary(src.id);
+        row.appendChild(pri);
+      }
+      const rem = document.createElement('button');
+      rem.type = 'button';
+      rem.className = 'btn btn-danger btn-sm';
+      rem.textContent = '✕';
+      rem.title = t('screen.remove');
+      rem.onclick = () => screenStudio.removeSource(src.id);
+      row.appendChild(rem);
+      list.appendChild(row);
+    });
+  }
+
+  screenStudio.on('change', (st) => {
+    renderScreenStudioUI(st);
+    if (st.active && st.stream) {
+      $('screenFileWarn').classList.add('hidden');
+      player.setStream(st.stream, { localPreview: true });
+      $('urlStatus').textContent = t('screen.active');
+      if (share.role === 'host') share.replaceHostStream(st.stream, $('shareProcessed').checked);
+    } else if (player.mode === 'local-stream') {
+      player.stop();
+      if (location.protocol === 'https:' && (!getActiveProfile() || /^(http|ws)$/i.test(getActiveProfile().protocol))) {
+        renderPlayerState('error', { code: 'mixed' });
+      }
+    }
+  });
+
+  function handleScreenError(e) {
+    if (!e) return;
+    if (e.name === 'NotAllowedError' || e.name === 'AbortError') return;
+    if (e.message === 'MAX_SOURCES') toast(t('screen.maxSources'), 'warn');
+    else if (e.message === 'SECURE_CONTEXT_REQUIRED') {
+      $('screenFileWarn').classList.remove('hidden');
+      toast(t('screen.needHttps'), 'warn', 6000);
+    } else {
+      toast(e.message, 'error');
+    }
+  }
+
+  $('addScreenBtn').addEventListener('click', () => {
+    screenStudio.addScreen({ systemAudio: $('screenSysAudio').checked }).catch(handleScreenError);
+  });
+  $('addWebcamBtn').addEventListener('click', () => {
+    screenStudio.addWebcam().catch(handleScreenError);
+  });
+  $('stopScreenBtn').addEventListener('click', () => screenStudio.stopAll());
+  $('screenLayout').addEventListener('change', (e) => screenStudio.setLayout(e.target.value));
+  $('screenQuality').addEventListener('change', (e) => screenStudio.setQuality(e.target.value));
+  $('micToggleBtn').addEventListener('click', () => {
+    screenStudio.toggleMic().catch(handleScreenError);
+  });
+  $('micMuteBtn').addEventListener('click', () => screenStudio.toggleMicMute());
+
   $('goLiveBtn').addEventListener('click', async () => {
     if (share.active) { await share.stop(); return; }
     const hostNick = $('nickInput').value.trim() || (adminSession && adminSession.nick ? adminSession.nick.trim() : '');
@@ -846,6 +982,7 @@
         password: $('sharePassword').value,
         maxUsers: Number($('shareMax').value) || 8,
         processed: $('shareProcessed').checked,
+        customStream: screenStudio.active ? screenStudio.stream : null,
         nick: hostNick,
         meta: getBroadcastMeta(),
         adminBeacon: adminSession ? { roomId: adminSession.roomId, hmacKey: adminSession.hmacKey } : null,
@@ -1330,10 +1467,20 @@
     $('goLiveBtn').textContent = t(share.active ? 'share.stopLive' : 'share.goLive');
     $('adminBtnText').textContent = t(adminSession ? 'admin.logged' : 'admin.login');
     if ($('adminModal').classList.contains('open')) renderAdminModalTexts();
+    renderScreenStudioUI({
+      active: screenStudio.active,
+      sources: screenStudio.sources,
+      layout: screenStudio.layout,
+      quality: screenStudio.quality,
+      micActive: screenStudio.micActive,
+      micMuted: screenStudio.micMuted
+    });
+    updateAudioButton();
   });
 
   // Encerramento limpo
   window.addEventListener('pagehide', () => {
+    screenStudio.stopAll();
     player.destroy();
     monitor.destroy();
     if (share.active) share.stop();

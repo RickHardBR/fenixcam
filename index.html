@@ -126,6 +126,7 @@
           <div class="diag hidden" id="diagText"></div>
           <div class="row" style="flex:0 0 auto">
             <button class="btn btn-primary hidden" id="diagRetryBtn" data-i18n="btn.reconnect">Reconectar</button>
+            <button class="btn btn-primary hidden" id="diagScreenBtn" data-i18n="screen.startBtn">🖥️ Transmitir Tela do PC</button>
             <button class="btn btn-primary hidden" id="diagAdminBtn" data-i18n="admin.connectP2p">🔑 Admin (P2P)</button>
             <a class="btn btn-secondary hidden" id="diagDownloadBtn" href="FenixCam.html" download="FenixCam.html" data-i18n="btn.downloadLocal" style="text-decoration:none">⬇ Baixar App Local</a>
             <button class="btn btn-secondary hidden" id="diagStopBtn" data-i18n="btn.stop">Parar</button>
@@ -139,6 +140,8 @@
           <button class="control-btn" id="playBtn" data-i18n-tip="btn.pause" data-i18n-aria="btn.pause">⏸</button>
           <button class="control-btn host-only" id="stopBtn" data-i18n-tip="btn.stop" data-i18n-aria="btn.stop">⏹</button>
           <button class="control-btn host-only" id="reconnectBtn" data-i18n-tip="btn.reconnect" data-i18n-aria="btn.reconnect">🔄</button>
+          <button class="control-btn host-only" id="screenQuickBtn" data-i18n-tip="screen.quickBtn" data-i18n-aria="screen.quickBtn">🖥️</button>
+          <button class="control-btn viewer-only hidden" id="audioBtn" data-i18n-tip="btn.unmute" data-i18n-aria="btn.unmute">🔇</button>
           <button class="control-btn" id="fullscreenBtn" data-i18n-tip="btn.fullscreen" data-i18n-aria="btn.fullscreen">⛶</button>
           <button class="control-btn" id="pipBtn" data-i18n-tip="btn.pip" data-i18n-aria="btn.pip">🗗</button>
           <button class="control-btn" id="snapshotBtn" data-i18n-tip="btn.snapshot" data-i18n-aria="btn.snapshot">📸</button>
@@ -254,6 +257,40 @@
       <!-- Transmitir -->
       <div class="tab-panel host-only" role="tabpanel" id="panel-share" hidden>
         <p class="muted" data-i18n="share.desc"></p>
+        <div class="screen-box">
+          <span class="section-title" data-i18n="screen.title"></span>
+          <div class="row">
+            <button class="btn btn-secondary btn-sm" id="addScreenBtn" type="button" data-i18n="screen.addScreen"></button>
+            <button class="btn btn-secondary btn-sm" id="addWebcamBtn" type="button" data-i18n="screen.addWebcam"></button>
+            <button class="btn btn-danger btn-sm hidden" id="stopScreenBtn" type="button" data-i18n="screen.stopAll"></button>
+          </div>
+          <div class="source-list hidden" id="screenSourceList"></div>
+          <div class="row" id="screenOptsRow">
+            <div class="field"><label for="screenLayout" data-i18n="screen.layout"></label>
+              <select class="form-select" id="screenLayout">
+                <option value="pip" data-i18n="screen.layoutPip"></option>
+                <option value="single" data-i18n="screen.layoutSingle"></option>
+                <option value="side" data-i18n="screen.layoutSide"></option>
+                <option value="grid" data-i18n="screen.layoutGrid"></option>
+              </select>
+            </div>
+            <div class="field"><label for="screenQuality" data-i18n="screen.quality"></label>
+              <select class="form-select" id="screenQuality">
+                <option value="detail" data-i18n="screen.qualityDetail"></option>
+                <option value="motion" data-i18n="screen.qualityMotion"></option>
+              </select>
+            </div>
+          </div>
+          <div class="row" style="flex-wrap:wrap">
+            <label class="check"><input type="checkbox" id="screenSysAudio" checked> <span data-i18n="screen.sysAudio"></span></label>
+            <button class="btn btn-secondary btn-sm" id="micToggleBtn" type="button" data-i18n="screen.micOff"></button>
+            <button class="btn btn-secondary btn-sm hidden" id="micMuteBtn" type="button" data-i18n="screen.micMute"></button>
+          </div>
+          <div class="warn-box hidden" id="screenFileWarn">
+            <span data-i18n="screen.needHttps"></span>
+            <a href="https://fenixcam.vercel.app/" target="_blank" rel="noopener" style="color:inherit;font-weight:700;margin-left:0.3rem" data-i18n="screen.openHttps"></a>
+          </div>
+        </div>
         <div class="warn-box hidden" id="shareFileWarn" data-i18n="share.fileWarning"></div>
         <div class="field"><label for="shareViewerUrl" data-i18n="share.viewerUrl"></label>
           <input class="form-input" id="shareViewerUrl" placeholder="https://fenixcam.vercel.app/">
@@ -506,6 +543,7 @@
   <script src="js/capture.js"></script>
   <script src="js/monitor.js"></script>
   <script src="js/share.js"></script>
+  <script src="js/screen.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

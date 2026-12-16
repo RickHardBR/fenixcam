@@ -23,6 +23,8 @@
     let beaconRoom = null;
     let role = 'none'; // none | host | viewer
     let activeStream = null;
+    let ownsActiveTracks = true;
+    let ownedCanvasTrack = null;
     let hostUsesProcessed = false;
     let selfUserId = '';
     let chatAction = null;
@@ -203,23 +205,43 @@
 
     async function startHost(opts) {
       await stop();
-      const baseMedia = renderer.getSourceElement ? renderer.getSourceElement() : video;
-      const isMjpeg = !!(baseMedia && baseMedia.tagName === 'IMG');
-      const wantProcessed = !!opts.processed || isMjpeg;
-      if (wantProcessed) {
-        if (renderer.ensureCanvasReady) {
-          const ok = renderer.ensureCanvasReady();
-          if (isMjpeg && !ok) throw new Error('MJPEG_NO_CORS');
-        } else if (renderer.setForceCanvas) {
-          renderer.setForceCanvas(true);
+      let stream = null;
+      if (opts.customStream) {
+        hostUsesProcessed = !!opts.processed;
+        if (opts.processed && renderer.ensureCanvasReady) {
+          renderer.ensureCanvasReady();
+          const cSrc = renderer.getSourceElement();
+          const vStream = cSrc && cSrc.captureStream ? cSrc.captureStream(30) : null;
+          const vTrack = vStream ? vStream.getVideoTracks()[0] : opts.customStream.getVideoTracks()[0];
+          ownedCanvasTrack = vStream ? vTrack : null;
+          const tracks = [];
+          if (vTrack) tracks.push(vTrack);
+          opts.customStream.getAudioTracks().forEach((at) => tracks.push(at));
+          stream = new MediaStream(tracks);
+        } else {
+          stream = new MediaStream(opts.customStream.getTracks());
         }
+        ownsActiveTracks = false;
+      } else {
+        const baseMedia = renderer.getSourceElement ? renderer.getSourceElement() : video;
+        const isMjpeg = !!(baseMedia && baseMedia.tagName === 'IMG');
+        const wantProcessed = !!opts.processed || isMjpeg;
+        if (wantProcessed) {
+          if (renderer.ensureCanvasReady) {
+            const ok = renderer.ensureCanvasReady();
+            if (isMjpeg && !ok) throw new Error('MJPEG_NO_CORS');
+          } else if (renderer.setForceCanvas) {
+            renderer.setForceCanvas(true);
+          }
+        }
+        const src = wantProcessed ? renderer.getSourceElement() : video;
+        if (!src || !src.captureStream) {
+          throw new Error(isMjpeg ? 'MJPEG_NO_CORS' : 'NO_CAPTURE_STREAM');
+        }
+        hostUsesProcessed = wantProcessed;
+        stream = src.captureStream(25);
+        ownsActiveTracks = true;
       }
-      const src = wantProcessed ? renderer.getSourceElement() : video;
-      if (!src || !src.captureStream) {
-        throw new Error(isMjpeg ? 'MJPEG_NO_CORS' : 'NO_CAPTURE_STREAM');
-      }
-      hostUsesProcessed = wantProcessed;
-      const stream = src.captureStream(25);
       activeStream = stream;
 
       const trystero = await loadTrystero();
@@ -275,6 +297,56 @@
       });
     }
 
+    async function replaceHostStream(customStream, processed) {
+      if (role !== 'host' || !room || !customStream) return;
+      hostUsesProcessed = !!processed;
+      ownsActiveTracks = false;
+      let newVideoTrack = customStream.getVideoTracks()[0] || null;
+      if (processed && renderer.ensureCanvasReady) {
+        renderer.ensureCanvasReady();
+        const cSrc = renderer.getSourceElement();
+        if (cSrc && cSrc.captureStream) {
+          const cs = cSrc.captureStream(30);
+          newVideoTrack = cs.getVideoTracks()[0] || newVideoTrack;
+          if (ownedCanvasTrack && ownedCanvasTrack !== newVideoTrack) {
+            try { ownedCanvasTrack.stop(); } catch (e) { /* ignora */ }
+          }
+          ownedCanvasTrack = newVideoTrack;
+        }
+      } else if (ownedCanvasTrack) {
+        try { ownedCanvasTrack.stop(); } catch (e) { /* ignora */ }
+        ownedCanvasTrack = null;
+      }
+
+      const oldVideoTrack = activeStream ? activeStream.getVideoTracks()[0] : null;
+      if (newVideoTrack && oldVideoTrack && newVideoTrack !== oldVideoTrack) {
+        try {
+          await room.replaceTrack(oldVideoTrack, newVideoTrack);
+          if (activeStream) {
+            activeStream.removeTrack(oldVideoTrack);
+            activeStream.addTrack(newVideoTrack);
+          }
+        } catch (e) { /* ignora */ }
+      }
+
+      const newAudioTrack = customStream.getAudioTracks()[0] || null;
+      const oldAudioTrack = activeStream ? activeStream.getAudioTracks()[0] : null;
+      if (newAudioTrack && !oldAudioTrack) {
+        try {
+          await room.addStream(new MediaStream([newAudioTrack]), { metadata: { type: 'audio' } });
+          if (activeStream) activeStream.addTrack(newAudioTrack);
+        } catch (e) { /* ignora */ }
+      } else if (newAudioTrack && oldAudioTrack && newAudioTrack !== oldAudioTrack) {
+        try {
+          await room.replaceTrack(oldAudioTrack, newAudioTrack);
+          if (activeStream) {
+            activeStream.removeTrack(oldAudioTrack);
+            activeStream.addTrack(newAudioTrack);
+          }
+        } catch (e) { /* ignora */ }
+      }
+    }
+
     async function refreshHostStream() {
       if (role !== 'host' || !room || hostUsesProcessed || !video.captureStream) return;
       let nextStream = null;
@@ -310,9 +382,14 @@
       renderer.setForceCanvas(false);
       hostUsesProcessed = false;
       if (activeStream) {
-        activeStream.getTracks().forEach((t) => t.stop());
+        if (ownsActiveTracks) activeStream.getTracks().forEach((t) => t.stop());
         activeStream = null;
       }
+      if (ownedCanvasTrack) {
+        try { ownedCanvasTrack.stop(); } catch (e) { /* ignora */ }
+        ownedCanvasTrack = null;
+      }
+      ownsActiveTracks = true;
       if (beaconRoom) {
         try { await beaconRoom.leave(); } catch (e) { /* ignora */ }
         beaconRoom = null;
@@ -410,6 +487,7 @@
       joinViewer,
       discoverAdminRoom,
       refreshHostStream,
+      replaceHostStream,
       stop,
       sendChat,
       sendReaction,

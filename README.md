@@ -112,6 +112,21 @@ Quer controlar sua transmissão pelo celular quando estiver longe do PC — sem 
 
 ---
 
+## 🖥️ Passo 6 — Transmitir Tela(s) do PC, Webcam & Áudio (estilo Discord)
+
+Quer mostrar o fatiador (OrcaSlicer / Anycubic Slicer / PrusaSlicer), um tutorial no CAD ou várias telas ao vivo para os amigos — **sem baixar nada**?
+
+1. Acesse **[fenixcam.vercel.app](https://fenixcam.vercel.app/)** (o navegador exige **HTTPS** para captura de tela; se estiver no `FenixCam.html` local via `file://`, aparecerá o link direto para abrir em HTTPS).
+2. Clique em **🖥️** na barra de ferramentas (ou abra a aba **📡 Transmitir** e clique em **+ 🖥️ Tela / Janela**).
+3. **Monte seu layout (até 4 fontes simultâneas):**
+   - Adicione mais monitores/janelas (**+ 🖥️ Tela / Janela**) ou sua câmera USB (**+ 📹 Webcam**).
+   - Escolha o **Layout**: **Tela única**, **PiP** (principal + miniatura no canto), **Lado a lado** ou **Grade 2x2**.
+   - Escolha o **Perfil**: **Texto nítido (1080p 30fps)** para fatiadores/código ou **Fluido (720p 60fps)** para movimento/vídeo.
+4. **Áudio:** marque **🔊 Áudio do sistema/aba** (para som do PC/vídeo) e ligue **🎙️ Ligar Microfone** para narrar em tempo real com botão rápido de mutar/desmutar.
+5. Clique em **🔴 Transmitir ao Vivo**. Os espectadores podem clicar em **🔇** na barra para ativar o áudio e usar **zoom/pan** livremente para ler detalhes pequenos na tela!
+
+---
+
 ## 🎥 Modo OBS Studio / Twitch / YouTube
 Na aba **Transmitir → Avançado**, copie o **Link limpo para OBS** (`?room=...&obs=1`) e adicione como *Browser Source* no OBS Studio — exibe apenas a câmera limpa + overlays configurados pelo Host.
 
@@ -135,17 +150,17 @@ O modo P2P do navegador envia um stream por espectador (ideal para ~5 a 10 pesso
 ---
 
 ## ❓ Solução Rápida de Problemas
-- **"Bloqueio Mixed Content" no site HTTPS:** você tentou abrir uma câmera `http://192.168...` dentro de um site `https://...`. Clique em **⬇ App Local** para baixar e usar o `FenixCam.html` direto do seu PC.
+- **"Bloqueio Mixed Content" no site HTTPS:** você tentou abrir uma câmera `http://192.168...` dentro de um site `https://...`. Clique em **⬇ App Local** para baixar e usar o `FenixCam.html` direto do seu PC (ou clique em **🖥️ Transmitir Tela do PC** para transmitir o computador direto pelo site).
 - **Câmera não conecta (Anycubic):** confirme se o **Modo LAN** está ativo na impressora, se o **Anycubic Slicer** abriu o player da câmera ao menos uma vez, e se o IP não mudou no roteador.
 - **Câmera MJPEG exibe imagem, mas não transmite P2P / não tira foto:** o servidor da câmera não enviou o cabeçalho `Access-Control-Allow-Origin: *` (CORS). Ative CORS no servidor/proxy ou passe o stream pelo `go2rtc`.
 - **Erro ao iniciar Live no Safari (Mac/iPhone):** o Safari não implementa `captureStream()` no `<video>` para agir como Host. Use **Chrome, Edge ou Firefox** no PC que transmite (como espectador, o Safari no iPhone funciona perfeitamente!).
 
 ---
 
-## 🛣️ Roadmap (Próximas Evoluções)
-- [ ] **Compartilhar Tela do PC (estilo Discord):** usar a API nativa `navigator.mediaDevices.getDisplayMedia()` no Host para transmitir o fatiador, janela do PC ou múltiplas câmeras com o mesmo sistema de sala, chat e overlays.
-- [ ] **Suporte nativo a áudio do microfone** nas transmissões explicando a impressão.
-- [ ] **Multi-câmera (mosaico 2x2)** alternando ou combinando múltiplas impressoras na mesma sala.
+## 🛣️ Roadmap (Concluído & Próximas Evoluções)
+- [x] **Compartilhar Tela(s) do PC + Webcam (estilo Discord)** com layouts PiP/Lado a lado/Grade 2x2 e perfis de texto/movimento.
+- [x] **Áudio do sistema e microfone mixados** na transmissão ao vivo.
+- [ ] **Multi-câmera LAN (mosaico 2x2)** combinando múltiplas impressoras locais na mesma sala.
 
 ---
 
