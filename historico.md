@@ -1,5 +1,15 @@
 # Histórico de Alterações — Remote Cam
 
+## 2026-12-16 — Marca d'água com envio de imagem além de texto
+
+### Resumo do que foi feito
+- **Marca d'água (`index.html`, `css/style.css`, `js/app.js`, `js/i18n.js`):** adicionado botão 🖼️ para enviar imagem (redimensionada automaticamente para PNG até 240px e salva no perfil em `localStorage`) e botão ✕ para remover, podendo combinar imagem e texto juntos no canto do vídeo.
+
+### Arquivos impactados
+- `index.html`, `css/style.css`, `js/app.js`, `js/i18n.js`, `historico.md`
+
+---
+
 ## 2026-12-16 — Apelido obrigatório no chat e ajuste de watchdog WebRTC
 
 ### Resumo do que foi feito

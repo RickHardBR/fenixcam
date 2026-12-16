@@ -208,7 +208,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
   background: rgba(0, 0, 0, 0.55); color: #fff; font-size: 0.8rem; font-variant-numeric: tabular-nums;
 }
 .overlay-clock { right: 0.7rem; bottom: 0.7rem; }
-.overlay-watermark { left: 0.7rem; bottom: 0.7rem; font-weight: 600; }
+.overlay-watermark { left: 0.7rem; bottom: 0.7rem; font-weight: 600; display: flex; align-items: center; gap: 0.45rem; }
+.overlay-watermark img { max-height: 44px; max-width: 140px; object-fit: contain; display: block; border-radius: 4px; }
 .hud-badge { left: 0.7rem; top: 0.7rem; display: flex; gap: 0.5rem; align-items: center; }
 .hud-badge.rec { background: rgba(239, 68, 68, 0.9); }
 .hud-zoom { left: auto; right: 0.7rem; }

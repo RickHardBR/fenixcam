@@ -406,6 +406,8 @@
     $('imgFlipV').checked = !!opts.flipV;
   }
 
+  let watermarkDataUrl = '';
+
   function saveImagePrefs() {
     const key = `img:${activeProfileId || 'viewer'}`;
     store.set(key, {
@@ -413,7 +415,8 @@
       grid: $('ovGridChk').checked,
       cross: $('ovCrossChk').checked,
       clock: $('ovClockChk').checked,
-      watermark: $('ovWatermarkInput').value
+      watermark: $('ovWatermarkInput').value,
+      watermarkImg: watermarkDataUrl
     });
   }
 
@@ -425,6 +428,7 @@
     $('ovCrossChk').checked = !!saved.cross;
     $('ovClockChk').checked = !!saved.clock;
     $('ovWatermarkInput').value = saved.watermark || '';
+    watermarkDataUrl = saved.watermarkImg || '';
     applyOverlays();
   }
 
@@ -433,8 +437,20 @@
     $('ovCross').classList.toggle('hidden', !$('ovCrossChk').checked);
     $('ovClock').classList.toggle('hidden', !$('ovClockChk').checked);
     const wm = $('ovWatermarkInput').value.trim();
-    $('ovWatermark').textContent = wm;
-    $('ovWatermark').classList.toggle('hidden', !wm);
+    const imgEl = $('ovWatermarkImg');
+    const txtEl = $('ovWatermarkText');
+    if (watermarkDataUrl) {
+      imgEl.src = watermarkDataUrl;
+      imgEl.classList.remove('hidden');
+      $('ovWatermarkImgClear').classList.remove('hidden');
+    } else {
+      imgEl.removeAttribute('src');
+      imgEl.classList.add('hidden');
+      $('ovWatermarkImgClear').classList.add('hidden');
+    }
+    txtEl.textContent = wm;
+    txtEl.classList.toggle('hidden', !wm);
+    $('ovWatermark').classList.toggle('hidden', !wm && !watermarkDataUrl);
   }
 
   setInterval(() => {
@@ -464,12 +480,42 @@
   ['ovGridChk', 'ovCrossChk', 'ovClockChk', 'ovWatermarkInput'].forEach((id) => {
     $(id).addEventListener('input', () => { applyOverlays(); saveImagePrefs(); });
   });
+  $('ovWatermarkImgBtn').addEventListener('click', () => $('ovWatermarkFile').click());
+  $('ovWatermarkImgClear').addEventListener('click', () => {
+    watermarkDataUrl = '';
+    $('ovWatermarkFile').value = '';
+    applyOverlays();
+    saveImagePrefs();
+  });
+  $('ovWatermarkFile').addEventListener('change', (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const maxW = 240;
+        const scale = img.width > maxW ? maxW / img.width : 1;
+        const c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(img.width * scale));
+        c.height = Math.max(1, Math.round(img.height * scale));
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        watermarkDataUrl = c.toDataURL('image/png');
+        applyOverlays();
+        saveImagePrefs();
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
   $('imgResetBtn').addEventListener('click', () => {
     syncImageControls(renderer.resetOptions());
     $('ovGridChk').checked = false;
     $('ovCrossChk').checked = false;
     $('ovClockChk').checked = false;
     $('ovWatermarkInput').value = '';
+    watermarkDataUrl = '';
+    $('ovWatermarkFile').value = '';
     applyOverlays();
     saveImagePrefs();
   });

@@ -111,7 +111,7 @@
         <div class="overlay overlay-grid hidden" id="ovGrid"></div>
         <div class="overlay overlay-crosshair hidden" id="ovCross"></div>
         <div class="overlay-clock hidden" id="ovClock"></div>
-        <div class="overlay-watermark hidden" id="ovWatermark"></div>
+        <div class="overlay-watermark hidden" id="ovWatermark"><img id="ovWatermarkImg" class="hidden" alt=""><span id="ovWatermarkText"></span></div>
         <div class="hud-badge rec hidden" id="hudRec">⏺ <span id="hudRecTime">00:00</span></div>
         <div class="hud-badge hidden" id="hudTl" style="top:2.6rem">⏱ <span id="hudTlText"></span></div>
         <div class="hud-badge hud-zoom hidden" id="hudZoom">🔍 <span id="hudZoomText">1.0x</span></div>
@@ -226,7 +226,12 @@
           <label class="check"><input type="checkbox" id="ovCrossChk"> <span data-i18n="image.crosshair"></span></label>
           <label class="check"><input type="checkbox" id="ovClockChk"> <span data-i18n="image.clock"></span></label>
         </div>
-        <input class="form-input" id="ovWatermarkInput" maxlength="40" data-i18n-placeholder="image.watermarkPh" data-i18n-aria="image.watermarkPh">
+        <div class="row">
+          <input class="form-input" id="ovWatermarkInput" maxlength="40" data-i18n-placeholder="image.watermarkPh" data-i18n-aria="image.watermarkPh">
+          <input type="file" id="ovWatermarkFile" accept="image/*" class="hidden">
+          <button class="btn btn-secondary btn-sm" id="ovWatermarkImgBtn" type="button" style="flex:0 0 auto" data-i18n-title="image.watermarkImg" data-i18n-aria="image.watermarkImg">🖼️</button>
+          <button class="btn btn-secondary btn-sm hidden" id="ovWatermarkImgClear" type="button" style="flex:0 0 auto" data-i18n-title="image.watermarkClear" data-i18n-aria="image.watermarkClear">✕</button>
+        </div>
         <button class="btn btn-secondary" id="imgResetBtn" data-i18n="image.reset"></button>
 
         <span class="section-title" data-i18n="image.capture"></span>
