@@ -164,9 +164,9 @@
     <aside class="card side" id="sidePanel">
       <div class="tabs" role="tablist">
         <button class="tab" role="tab" id="tab-chat" aria-controls="panel-chat" aria-selected="true">💬 <span data-i18n="tabs.chat"></span><span class="badge hidden" id="chatBadge">0</span></button>
-        <button class="tab" role="tab" id="tab-image" aria-controls="panel-image" aria-selected="false">🎨 <span data-i18n="tabs.image"></span></button>
+        <button class="tab host-only" role="tab" id="tab-image" aria-controls="panel-image" aria-selected="false">🎨 <span data-i18n="tabs.image"></span></button>
         <button class="tab host-only" role="tab" id="tab-share" aria-controls="panel-share" aria-selected="false">📡 <span data-i18n="tabs.share"></span></button>
-        <button class="tab" role="tab" id="tab-monitor" aria-controls="panel-monitor" aria-selected="false">🤖 <span data-i18n="tabs.monitor"></span></button>
+        <button class="tab host-only" role="tab" id="tab-monitor" aria-controls="panel-monitor" aria-selected="false">🤖 <span data-i18n="tabs.monitor"></span></button>
         <button class="tab admin-only" role="tab" id="tab-admin" aria-controls="panel-admin" aria-selected="false">🛡️ <span data-i18n="tabs.admin"></span></button>
       </div>
 
@@ -197,7 +197,7 @@
       </div>
 
       <!-- Imagem -->
-      <div class="tab-panel" role="tabpanel" id="panel-image" hidden>
+      <div class="tab-panel host-only" role="tabpanel" id="panel-image" hidden>
         <div class="row" style="justify-content:space-between">
           <span class="section-title" data-i18n="image.adjust"></span>
           <span class="muted" id="rendererInfo"></span>
@@ -297,7 +297,7 @@
       </div>
 
       <!-- Monitor -->
-      <div class="tab-panel" role="tabpanel" id="panel-monitor" hidden>
+      <div class="tab-panel host-only" role="tabpanel" id="panel-monitor" hidden>
         <p class="muted" data-i18n="monitor.desc"></p>
         <label class="check"><input type="checkbox" id="monEnable"> <span data-i18n="monitor.enable"></span></label>
         <div class="field"><label for="monSensitivity"><span data-i18n="monitor.sensitivity"></span><output id="outSensitivity"></output></label><input type="range" id="monSensitivity" min="1" max="10" step="1"></div>

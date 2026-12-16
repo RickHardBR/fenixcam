@@ -1,5 +1,15 @@
 # Histórico de Alterações — Remote Cam
 
+## 2026-12-16 — Ocultar abas Imagem e Monitor para espectadores
+
+### Resumo do que foi feito
+- **UI (`index.html`):** adicionada a classe `host-only` às abas e painéis de **Imagem** e **Monitor**, deixando para os espectadores apenas o **Chat** (e **Admin** caso o administrador faça login remoto).
+
+### Arquivos impactados
+- `index.html`, `historico.md`
+
+---
+
 ## 2026-12-16 — Marca d'água com envio de imagem além de texto
 
 ### Resumo do que foi feito
