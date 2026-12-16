@@ -1,5 +1,16 @@
 # Histórico de Alterações — Remote Cam
 
+## 2026-12-16 — Botão Parar conexão e remoção de erro de manifest em file://
+
+### Resumo do que foi feito
+- **Botão Parar (`index.html`, `js/app.js`, `js/i18n.js`):** adicionado botão `⏹` na barra de controles e botão **Parar** no overlay de conexão/erro, chamando `player.stop()` para encerrar imediatamente tentativas de conexão/reconexão com a câmera. Clicar em `▶` ou `Reconectar` reinicia o stream.
+- **Manifest PWA (`index.html`, `js/app.js`):** o `<link rel="manifest">` agora é injetado dinamicamente apenas fora de `file://`, eliminando o erro de CORS no console quando aberto localmente.
+
+### Arquivos impactados
+- `index.html`, `js/app.js`, `js/i18n.js`, `historico.md`
+
+---
+
 ## 2026-12-16 — Identidade visual Fenix Cam (logo Fênix com hotend)
 
 ### Resumo do que foi feito

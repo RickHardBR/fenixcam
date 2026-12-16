@@ -6,7 +6,6 @@
   <title>Fenix Cam - 3D Printer Live</title>
   <meta name="description" content="Live 3D printer camera viewer with P2P sharing, chat, timelapse and image enhancement.">
   <meta name="theme-color" content="#0b1120">
-  <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -121,7 +120,10 @@
           <div class="spinner" id="loadingSpinner"></div>
           <div id="loadingText" data-i18n="status.connecting">Conectando à câmera...</div>
           <div class="diag hidden" id="diagText"></div>
-          <button class="btn btn-primary hidden" id="diagRetryBtn" data-i18n="btn.reconnect">Reconectar</button>
+          <div class="row" style="flex:0 0 auto">
+            <button class="btn btn-primary hidden" id="diagRetryBtn" data-i18n="btn.reconnect">Reconectar</button>
+            <button class="btn btn-secondary hidden" id="diagStopBtn" data-i18n="btn.stop">Parar</button>
+          </div>
         </div>
       </section>
 
@@ -129,6 +131,7 @@
       <section class="card controls-card">
         <div class="toolbar" role="toolbar" aria-label="Controls">
           <button class="control-btn" id="playBtn" data-i18n-tip="btn.pause" data-i18n-aria="btn.pause">⏸</button>
+          <button class="control-btn host-only" id="stopBtn" data-i18n-tip="btn.stop" data-i18n-aria="btn.stop">⏹</button>
           <button class="control-btn host-only" id="reconnectBtn" data-i18n-tip="btn.reconnect" data-i18n-aria="btn.reconnect">🔄</button>
           <button class="control-btn" id="fullscreenBtn" data-i18n-tip="btn.fullscreen" data-i18n-aria="btn.fullscreen">⛶</button>
           <button class="control-btn" id="pipBtn" data-i18n-tip="btn.pip" data-i18n-aria="btn.pip">🗗</button>

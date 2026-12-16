@@ -20,6 +20,14 @@
   if (isViewer) document.body.classList.add('viewer');
   if (isObs) document.body.classList.add('obs');
 
+  // Evita erro de CORS no manifest quando aberto localmente via file://
+  if (location.protocol !== 'file:') {
+    const ml = document.createElement('link');
+    ml.rel = 'manifest';
+    ml.href = 'manifest.webmanifest';
+    document.head.appendChild(ml);
+  }
+
   // Tema claro/escuro
   let theme = store.get('theme', 'dark');
   const applyTheme = (th) => {
@@ -176,11 +184,13 @@
     const ltxt = $('loadingText');
     const diag = $('diagText');
     const retry = $('diagRetryBtn');
+    const stopOverlayBtn = $('diagStopBtn');
 
     dot.className = 'status-dot';
     txt.className = 'status-value';
     diag.classList.add('hidden');
     retry.classList.add('hidden');
+    stopOverlayBtn.classList.add('hidden');
     spinner.classList.remove('hidden');
 
     if (st === 'playing') {
@@ -200,6 +210,7 @@
       const hasVideo = video.readyState >= 2 && video.videoWidth > 0;
       loading.classList.toggle('hidden', st === 'buffering' && hasVideo);
       ltxt.textContent = t(key);
+      if (st === 'connecting' && !isViewer) stopOverlayBtn.classList.remove('hidden');
     } else if (st === 'reconnecting') {
       dot.classList.add('warn');
       const label = t('status.reconnecting', { s: info.seconds || 3 });
@@ -212,6 +223,10 @@
         const diagKey = `diag.${info.code || 'network'}`;
         diag.textContent = info.detail ? `${t(diagKey)} (${info.detail})` : t(diagKey);
         diag.classList.remove('hidden');
+      }
+      if (!isViewer) {
+        retry.classList.remove('hidden');
+        stopOverlayBtn.classList.remove('hidden');
       }
     } else if (st === 'paused') {
       conn.textContent = t('status.paused');
@@ -227,17 +242,26 @@
       const diagKey = `diag.${info.code || (st === 'frozen' ? 'frozen' : 'network')}`;
       diag.textContent = info.detail ? `${t(diagKey)} (${info.detail})` : t(diagKey);
       diag.classList.remove('hidden');
-      if (!isViewer) retry.classList.remove('hidden');
+      if (!isViewer) {
+        retry.classList.remove('hidden');
+        stopOverlayBtn.classList.remove('hidden');
+      }
     } else {
       conn.textContent = t('status.disconnected');
       txt.textContent = t('status.idle');
+      loading.classList.remove('hidden');
+      spinner.classList.add('hidden');
+      ltxt.textContent = t('status.disconnected');
+      if (!isViewer && getActiveProfile()) retry.classList.remove('hidden');
     }
 
     const playBtn = $('playBtn');
-    const paused = player.paused;
+    const stopped = st === 'idle' || player.mode === 'idle';
+    const paused = stopped || player.paused;
     playBtn.textContent = paused ? '▶' : '⏸';
     playBtn.setAttribute('data-tip', t(paused ? 'btn.play' : 'btn.pause'));
     playBtn.setAttribute('aria-label', t(paused ? 'btn.play' : 'btn.pause'));
+    $('stopBtn').disabled = stopped;
   }
 
   player.on('state', renderPlayerState);
@@ -260,11 +284,23 @@
   player.on('frozen', () => {
     if ($('monEnable').checked) monitor.notifyUser('Fenix Cam', t('monitor.frozenAlert'));
   });
-  $('diagRetryBtn').addEventListener('click', () => player.reconnect());
+  $('diagRetryBtn').addEventListener('click', () => {
+    if (player.mode === 'idle') startActiveProfile();
+    else player.reconnect();
+  });
+  $('diagStopBtn').addEventListener('click', () => player.stop());
 
   // ---------- Controles da barra ----------
-  $('playBtn').addEventListener('click', () => { player.togglePause(); renderPlayerState(player.paused ? 'paused' : 'playing'); });
-  $('reconnectBtn').addEventListener('click', () => player.reconnect());
+  $('playBtn').addEventListener('click', () => {
+    if (player.mode === 'idle') { startActiveProfile(); return; }
+    player.togglePause();
+    renderPlayerState(player.paused ? 'paused' : 'playing');
+  });
+  $('stopBtn').addEventListener('click', () => player.stop());
+  $('reconnectBtn').addEventListener('click', () => {
+    if (player.mode === 'idle') startActiveProfile();
+    else player.reconnect();
+  });
   $('fullscreenBtn').addEventListener('click', () => {
     if (!document.fullscreenElement) stage.requestFullscreen().catch(() => {});
     else document.exitFullscreen().catch(() => {});

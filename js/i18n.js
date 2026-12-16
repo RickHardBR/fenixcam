@@ -23,6 +23,7 @@
       'btn.shortcuts': 'Atalhos de teclado',
       'btn.play': 'Reproduzir',
       'btn.pause': 'Pausar',
+      'btn.stop': 'Parar conexão',
       'btn.reconnect': 'Reconectar',
       'btn.fullscreen': 'Tela cheia',
       'btn.pip': 'Picture-in-Picture',
@@ -192,6 +193,7 @@
       'btn.shortcuts': 'Keyboard shortcuts',
       'btn.play': 'Play',
       'btn.pause': 'Pause',
+      'btn.stop': 'Stop connection',
       'btn.reconnect': 'Reconnect',
       'btn.fullscreen': 'Fullscreen',
       'btn.pip': 'Picture-in-Picture',
@@ -357,7 +359,7 @@
 
     es: {
       'lang.label': 'Idioma', 'btn.theme': 'Cambiar tema', 'btn.shortcuts': 'Atajos de teclado',
-      'btn.play': 'Reproducir', 'btn.pause': 'Pausar', 'btn.reconnect': 'Reconectar', 'btn.fullscreen': 'Pantalla completa',
+      'btn.play': 'Reproducir', 'btn.pause': 'Pausar', 'btn.stop': 'Detener conexión', 'btn.reconnect': 'Reconectar', 'btn.fullscreen': 'Pantalla completa',
       'btn.pip': 'Picture-in-Picture', 'btn.snapshot': 'Captura (PNG)', 'btn.record': 'Grabar video',
       'btn.stopRecord': 'Detener grabación', 'btn.timelapse': 'Iniciar Timelapse', 'btn.stopTimelapse': 'Finalizar Timelapse',
       'btn.rotate': 'Girar 90°', 'btn.resetZoom': 'Restablecer zoom', 'btn.config': 'Configuración', 'btn.log': 'Registro',
@@ -423,7 +425,7 @@
 
     fr: {
       'lang.label': 'Langue', 'btn.theme': 'Changer de thème', 'btn.shortcuts': 'Raccourcis clavier',
-      'btn.play': 'Lire', 'btn.pause': 'Pause', 'btn.reconnect': 'Reconnecter', 'btn.fullscreen': 'Plein écran',
+      'btn.play': 'Lire', 'btn.pause': 'Pause', 'btn.stop': 'Arrêter', 'btn.reconnect': 'Reconnecter', 'btn.fullscreen': 'Plein écran',
       'btn.pip': 'Picture-in-Picture', 'btn.snapshot': 'Capture (PNG)', 'btn.record': 'Enregistrer',
       'btn.stopRecord': 'Arrêter', 'btn.timelapse': 'Lancer Timelapse', 'btn.stopTimelapse': 'Terminer Timelapse',
       'btn.rotate': 'Pivoter 90°', 'btn.resetZoom': 'Réinitialiser zoom', 'btn.config': 'Configuration', 'btn.log': 'Journal',
@@ -489,7 +491,7 @@
 
     de: {
       'lang.label': 'Sprache', 'btn.theme': 'Design wechseln', 'btn.shortcuts': 'Tastenkürzel',
-      'btn.play': 'Abspielen', 'btn.pause': 'Pause', 'btn.reconnect': 'Neu verbinden', 'btn.fullscreen': 'Vollbild',
+      'btn.play': 'Abspielen', 'btn.pause': 'Pause', 'btn.stop': 'Verbindung stoppen', 'btn.reconnect': 'Neu verbinden', 'btn.fullscreen': 'Vollbild',
       'btn.pip': 'Bild-in-Bild', 'btn.snapshot': 'Schnappschuss (PNG)', 'btn.record': 'Video aufnehmen',
       'btn.stopRecord': 'Aufnahme stoppen', 'btn.timelapse': 'Zeitraffer starten', 'btn.stopTimelapse': 'Zeitraffer beenden',
       'btn.rotate': '90° drehen', 'btn.resetZoom': 'Zoom zurücksetzen', 'btn.config': 'Einstellungen', 'btn.log': 'Protokoll',
@@ -555,7 +557,7 @@
 
     it: {
       'lang.label': 'Lingua', 'btn.theme': 'Cambia tema', 'btn.shortcuts': 'Scorciatoie',
-      'btn.play': 'Riproduci', 'btn.pause': 'Pausa', 'btn.reconnect': 'Riconnetti', 'btn.fullscreen': 'Schermo intero',
+      'btn.play': 'Riproduci', 'btn.pause': 'Pausa', 'btn.stop': 'Ferma connessione', 'btn.reconnect': 'Riconnetti', 'btn.fullscreen': 'Schermo intero',
       'btn.pip': 'Picture-in-Picture', 'btn.snapshot': 'Istantanea (PNG)', 'btn.record': 'Registra video',
       'btn.stopRecord': 'Ferma', 'btn.timelapse': 'Avvia Timelapse', 'btn.stopTimelapse': 'Termina Timelapse',
       'btn.rotate': 'Ruota 90°', 'btn.resetZoom': 'Reimposta zoom', 'btn.config': 'Impostazioni', 'btn.log': 'Log',
@@ -621,7 +623,7 @@
 
     ru: {
       'lang.label': 'Язык', 'btn.theme': 'Сменить тему', 'btn.shortcuts': 'Горячие клавиши',
-      'btn.play': 'Пуск', 'btn.pause': 'Пауза', 'btn.reconnect': 'Переподключить', 'btn.fullscreen': 'Полный экран',
+      'btn.play': 'Пуск', 'btn.pause': 'Пауза', 'btn.stop': 'Остановить', 'btn.reconnect': 'Переподключить', 'btn.fullscreen': 'Полный экран',
       'btn.pip': 'Картинка в картинке', 'btn.snapshot': 'Снимок (PNG)', 'btn.record': 'Запись видео',
       'btn.stopRecord': 'Стоп', 'btn.timelapse': 'Таймлапс', 'btn.stopTimelapse': 'Сохранить таймлапс',
       'btn.rotate': 'Поворот 90°', 'btn.resetZoom': 'Сброс зума', 'btn.config': 'Настройки', 'btn.log': 'Лог',
@@ -687,7 +689,7 @@
 
     ja: {
       'lang.label': '言語', 'btn.theme': 'テーマ切替', 'btn.shortcuts': 'ショートカット',
-      'btn.play': '再生', 'btn.pause': '一時停止', 'btn.reconnect': '再接続', 'btn.fullscreen': '全画面',
+      'btn.play': '再生', 'btn.pause': '一時停止', 'btn.stop': '停止', 'btn.reconnect': '再接続', 'btn.fullscreen': '全画面',
       'btn.pip': 'ピクチャインピクチャ', 'btn.snapshot': 'スナップショット', 'btn.record': '録画',
       'btn.stopRecord': '録画停止', 'btn.timelapse': 'タイムラプス開始', 'btn.stopTimelapse': 'タイムラプス保存',
       'btn.rotate': '90°回転', 'btn.resetZoom': 'ズームリセット', 'btn.config': '設定', 'btn.log': 'ログ',
@@ -753,7 +755,7 @@
 
     'zh-CN': {
       'lang.label': '语言', 'btn.theme': '切换主题', 'btn.shortcuts': '快捷键',
-      'btn.play': '播放', 'btn.pause': '暂停', 'btn.reconnect': '重连', 'btn.fullscreen': '全屏',
+      'btn.play': '播放', 'btn.pause': '暂停', 'btn.stop': '停止连接', 'btn.reconnect': '重连', 'btn.fullscreen': '全屏',
       'btn.pip': '画中画', 'btn.snapshot': '截图 (PNG)', 'btn.record': '录制视频',
       'btn.stopRecord': '停止录制', 'btn.timelapse': '开始延时摄影', 'btn.stopTimelapse': '导出延时摄影',
       'btn.rotate': '旋转 90°', 'btn.resetZoom': '重置缩放', 'btn.config': '设置', 'btn.log': '日志',
@@ -819,7 +821,7 @@
 
     ko: {
       'lang.label': '언어', 'btn.theme': '테마 전환', 'btn.shortcuts': '단축키',
-      'btn.play': '재생', 'btn.pause': '일시정지', 'btn.reconnect': '재연결', 'btn.fullscreen': '전체 화면',
+      'btn.play': '재생', 'btn.pause': '일시정지', 'btn.stop': '연결 중지', 'btn.reconnect': '재연결', 'btn.fullscreen': '전체 화면',
       'btn.pip': '화면 속 화면', 'btn.snapshot': '스냅샷 (PNG)', 'btn.record': '녹화',
       'btn.stopRecord': '녹화 중지', 'btn.timelapse': '타임랩스 시작', 'btn.stopTimelapse': '타임랩스 저장',
       'btn.rotate': '90° 회전', 'btn.resetZoom': '줌 초기화', 'btn.config': '설정', 'btn.log': '로그',
