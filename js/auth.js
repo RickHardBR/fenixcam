@@ -61,7 +61,7 @@
 
     const payload = {
       user: String(username).trim().toLowerCase(),
-      nick: extra.nick || 'Admin',
+      nick: String(extra.nick || '').trim(),
       roomId: extra.roomId || `fenix-${randomHex(8)}`,
       hmacKey: extra.hmacKey || randomHex(32),
       createdAt: Date.now()
@@ -125,6 +125,60 @@
     return ok;
   }
 
-  RC.auth = { ITERATIONS, createVault, unlockVault, signCommand, verifyCommand };
+  /** Codifica um cofre criptografado em token Base64URL para link/QR Code de pareamento. */
+  function encodeVaultToken(vault) {
+    if (!vault || typeof vault.salt !== 'string' || typeof vault.iv !== 'string' || typeof vault.data !== 'string') {
+      throw new Error('INVALID_VAULT');
+    }
+    const clean = {
+      v: vault.v || 1,
+      iter: vault.iter || ITERATIONS,
+      salt: vault.salt,
+      iv: vault.iv,
+      data: vault.data
+    };
+    return toB64(enc.encode(JSON.stringify(clean)))
+      .replace(/\+/g, '-')
+      .replace(/\//g, '_')
+      .replace(/=+$/, '');
+  }
+
+  /** Decodifica token Base64URL (ou URL contendo ?vault=...) de volta para objeto cofre. */
+  function decodeVaultToken(tokenOrUrl) {
+    let raw = String(tokenOrUrl || '').trim();
+    if (!raw) throw new Error('INVALID_VAULT_TOKEN');
+    if (/vault=/i.test(raw)) {
+      try {
+        const u = new URL(raw, 'https://localhost/');
+        const qp = u.searchParams.get('vault');
+        if (qp) raw = qp.trim();
+      } catch (e) {
+        const m = raw.match(/[?&#]vault=([^&#]+)/i);
+        if (m) raw = decodeURIComponent(m[1]).trim();
+      }
+    }
+    const norm = raw.replace(/-/g, '+').replace(/_/g, '/');
+    const pad = norm.length % 4 ? '='.repeat(4 - (norm.length % 4)) : '';
+    let parsed;
+    try {
+      parsed = JSON.parse(dec.decode(fromB64(norm + pad)));
+    } catch (e) {
+      throw new Error('INVALID_VAULT_TOKEN');
+    }
+    if (!parsed || typeof parsed.salt !== 'string' || !parsed.salt ||
+        typeof parsed.iv !== 'string' || !parsed.iv ||
+        typeof parsed.data !== 'string' || !parsed.data) {
+      throw new Error('INVALID_VAULT_TOKEN');
+    }
+    return {
+      v: Number(parsed.v) || 1,
+      iter: Number(parsed.iter) || ITERATIONS,
+      salt: parsed.salt,
+      iv: parsed.iv,
+      data: parsed.data
+    };
+  }
+
+  RC.auth = { ITERATIONS, createVault, unlockVault, signCommand, verifyCommand, encodeVaultToken, decodeVaultToken };
   if (typeof module !== 'undefined' && module.exports) module.exports = RC.auth;
 })(typeof window !== 'undefined' ? window : globalThis);

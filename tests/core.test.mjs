@@ -93,6 +93,11 @@ test('auth cria e desbloqueia cofre AES-GCM e rejeita senha errada', async () =>
   assert.equal(unlocked.nick, 'Tester');
   assert.ok(unlocked.hmacKey && unlocked.roomId);
 
+  const token = auth.encodeVaultToken(vault);
+  assert.deepEqual(auth.decodeVaultToken(token), vault);
+  assert.deepEqual(auth.decodeVaultToken(`https://exemplo.com/?vault=${token}`), vault);
+  assert.throws(() => auth.decodeVaultToken('invalido'));
+
   await assert.rejects(() => auth.unlockVault(vault, 'teste@exemplo.com', 'errada'));
   await assert.rejects(() => auth.unlockVault(vault, 'outro@exemplo.com', 'S3nhaF0rte!123'));
 });
@@ -123,7 +128,7 @@ test('createRateLimiter limpa entradas antigas acima de 200 chaves', () => {
   assert.equal(allow('old-0', 100000), true);
 });
 
-test('FenixCam.html standalone existe e nao possui dependencias locais externas', () => {
+test('FenixCam.html standalone existe, esta limpo e posiciona engrenagem no header', () => {
   const html = fs.readFileSync(path.resolve('FenixCam.html'), 'utf8');
   assert.equal(html.includes('href="css/style.css"'), false);
   assert.equal(html.includes('src="js/'), false);
@@ -131,5 +136,10 @@ test('FenixCam.html standalone existe e nao possui dependencias locais externas'
   assert.ok(html.includes('RC.i18n'));
   assert.ok(html.includes('RC.createPlayer'));
   assert.ok(html.includes('RC.createShare'));
-  assert.ok(html.includes('RC.VAULT'));
+  assert.ok(html.includes('RC.VAULT = null'));
+  assert.equal(/rickhard/i.test(html), false);
+  const idxStatus = html.indexOf('id="connectionStatus"');
+  const idxConfig = html.indexOf('id="configBtn"');
+  const idxProfile = html.indexOf('id="profileSelect"');
+  assert.ok(idxStatus > 0 && idxConfig > idxStatus && idxProfile > idxConfig);
 });

@@ -61,6 +61,7 @@
           <span class="status-dot" id="connectionDot"></span>
           <span id="connectionStatus" data-i18n="status.disconnected">Desconectado</span>
         </span>
+        <button class="icon-btn host-only" id="configBtn" data-i18n-title="btn.config" data-i18n-aria="btn.config">⚙️</button>
         <select class="select-sm host-only" id="profileSelect" data-i18n-title="config.profile" aria-label="Profile"></select>
         <a class="pill icon-btn https-only host-only" id="downloadLocalBtn" href="FenixCam.html" download="FenixCam.html" data-i18n-title="btn.downloadLocal" style="text-decoration:none">⬇ <span data-i18n="btn.downloadLocalShort">App Local</span></a>
         <button class="pill icon-btn" id="adminBtn" data-i18n-title="admin.btn" aria-label="Admin">🔑 <span id="adminBtnText" data-i18n="admin.login">Admin</span></button>
@@ -145,7 +146,6 @@
           <button class="control-btn" id="timelapseBtn" data-i18n-tip="btn.timelapse" data-i18n-aria="btn.timelapse">⏱</button>
           <button class="control-btn" id="rotateBtn" data-i18n-tip="btn.rotate" data-i18n-aria="btn.rotate">⟳</button>
           <button class="control-btn" id="zoomResetBtn" data-i18n-tip="btn.resetZoom" data-i18n-aria="btn.resetZoom">🔍</button>
-          <button class="control-btn host-only" id="configBtn" data-i18n-tip="btn.config" data-i18n-aria="btn.config">⚙️</button>
           <button class="control-btn" id="toggleLogBtn" data-i18n-tip="btn.log" data-i18n-aria="btn.log">📋</button>
         </div>
         <div class="status-grid">
@@ -334,15 +334,28 @@
         </div>
         <span class="section-title" data-i18n="share.viewersList"></span>
         <div class="viewer-list" id="admViewerList"></div>
+        <div class="field">
+          <button class="btn btn-secondary" id="admPairBtn" data-i18n="admin.pairBtn"></button>
+          <div id="admPairBox" class="hidden" style="display:flex;flex-direction:column;gap:0.5rem;margin-top:0.5rem">
+            <p class="muted" data-i18n="admin.pairHint"></p>
+            <div class="copy-row">
+              <input class="form-input" id="admPairLink" readonly>
+              <button class="btn btn-secondary btn-sm" id="admCopyPairBtn" data-i18n="share.copy"></button>
+            </div>
+            <div class="qr-box" id="admPairQr" aria-label="Admin QR code"></div>
+          </div>
+        </div>
         <details>
           <summary data-i18n="admin.vaultTitle"></summary>
           <div style="display:flex;flex-direction:column;gap:0.5rem">
             <p class="muted" data-i18n="admin.vaultHint"></p>
-            <input class="form-input" id="vNewUser" type="email" data-i18n-placeholder="admin.userPh" autocomplete="off">
+            <input class="form-input" id="vNewNick" maxlength="24" data-i18n-placeholder="admin.nickPh" autocomplete="nickname">
+            <input class="form-input" id="vNewUser" type="text" data-i18n-placeholder="admin.userPh" autocomplete="off">
             <input class="form-input" id="vNewPass" type="password" data-i18n-placeholder="admin.passPh" autocomplete="new-password">
             <button class="btn btn-secondary btn-sm" id="vGenerateBtn" data-i18n="admin.vaultBtn"></button>
           </div>
         </details>
+        <button class="btn btn-secondary btn-sm" id="admForgetBtn" data-i18n="admin.forgetBtn"></button>
         <button class="btn btn-danger" id="adminLogoutBtn" data-i18n="admin.logout"></button>
       </div>
     </aside>
@@ -446,20 +459,30 @@
     </div>
   </div>
 
-  <!-- Modal de login Admin -->
+  <!-- Modal de login / cadastro Admin -->
   <div class="modal" id="adminModal" role="dialog" aria-modal="true" aria-labelledby="adminModalTitle">
     <div class="modal-content">
       <div>
         <h2 class="modal-title" id="adminModalTitle" data-i18n="admin.title"></h2>
-        <p class="muted" data-i18n="admin.subtitle"></p>
+        <p class="muted" id="adminModalSub" data-i18n="admin.subtitle"></p>
       </div>
-      <div class="field"><label for="admUser" data-i18n="admin.user"></label><input class="form-input" id="admUser" type="email" autocomplete="username"></div>
+      <div class="field hidden" id="admNickField"><label for="admNick" data-i18n="chat.nicknameLabel"></label><input class="form-input" id="admNick" maxlength="24" data-i18n-placeholder="chat.nickname" autocomplete="nickname"></div>
+      <div class="field"><label for="admUser" data-i18n="admin.user"></label><input class="form-input" id="admUser" type="text" autocomplete="username"></div>
       <div class="field"><label for="admPass" data-i18n="admin.pass"></label><input class="form-input" id="admPass" type="password" autocomplete="current-password"></div>
+      <div class="field hidden" id="admPassConfirmField"><label for="admPassConfirm" data-i18n="admin.passConfirm"></label><input class="form-input" id="admPassConfirm" type="password" autocomplete="new-password"></div>
       <div class="warn-box hidden" id="admError" role="alert"></div>
       <div class="button-group">
         <button class="btn btn-primary" id="admLoginBtn" data-i18n="admin.enter"></button>
         <button class="btn btn-secondary" data-close-modal data-i18n="config.cancel"></button>
       </div>
+      <button class="link-btn hidden" id="admSwitchModeBtn" type="button" style="align-self:flex-start"></button>
+      <details id="admImportDetails">
+        <summary data-i18n="admin.importTitle"></summary>
+        <div style="display:flex;flex-direction:column;gap:0.45rem;margin-top:0.4rem">
+          <input class="form-input" id="admImportInput" data-i18n-placeholder="admin.importPh" autocomplete="off">
+          <button class="btn btn-secondary btn-sm" id="admImportBtn" type="button" data-i18n="admin.importBtn"></button>
+        </div>
+      </details>
     </div>
   </div>
 

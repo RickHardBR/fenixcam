@@ -524,6 +524,7 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
           <span class="status-dot" id="connectionDot"></span>
           <span id="connectionStatus" data-i18n="status.disconnected">Desconectado</span>
         </span>
+        <button class="icon-btn host-only" id="configBtn" data-i18n-title="btn.config" data-i18n-aria="btn.config">⚙️</button>
         <select class="select-sm host-only" id="profileSelect" data-i18n-title="config.profile" aria-label="Profile"></select>
         <a class="pill icon-btn https-only host-only" id="downloadLocalBtn" href="FenixCam.html" download="FenixCam.html" data-i18n-title="btn.downloadLocal" style="text-decoration:none">⬇ <span data-i18n="btn.downloadLocalShort">App Local</span></a>
         <button class="pill icon-btn" id="adminBtn" data-i18n-title="admin.btn" aria-label="Admin">🔑 <span id="adminBtnText" data-i18n="admin.login">Admin</span></button>
@@ -608,7 +609,6 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
           <button class="control-btn" id="timelapseBtn" data-i18n-tip="btn.timelapse" data-i18n-aria="btn.timelapse">⏱</button>
           <button class="control-btn" id="rotateBtn" data-i18n-tip="btn.rotate" data-i18n-aria="btn.rotate">⟳</button>
           <button class="control-btn" id="zoomResetBtn" data-i18n-tip="btn.resetZoom" data-i18n-aria="btn.resetZoom">🔍</button>
-          <button class="control-btn host-only" id="configBtn" data-i18n-tip="btn.config" data-i18n-aria="btn.config">⚙️</button>
           <button class="control-btn" id="toggleLogBtn" data-i18n-tip="btn.log" data-i18n-aria="btn.log">📋</button>
         </div>
         <div class="status-grid">
@@ -797,15 +797,28 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
         </div>
         <span class="section-title" data-i18n="share.viewersList"></span>
         <div class="viewer-list" id="admViewerList"></div>
+        <div class="field">
+          <button class="btn btn-secondary" id="admPairBtn" data-i18n="admin.pairBtn"></button>
+          <div id="admPairBox" class="hidden" style="display:flex;flex-direction:column;gap:0.5rem;margin-top:0.5rem">
+            <p class="muted" data-i18n="admin.pairHint"></p>
+            <div class="copy-row">
+              <input class="form-input" id="admPairLink" readonly>
+              <button class="btn btn-secondary btn-sm" id="admCopyPairBtn" data-i18n="share.copy"></button>
+            </div>
+            <div class="qr-box" id="admPairQr" aria-label="Admin QR code"></div>
+          </div>
+        </div>
         <details>
           <summary data-i18n="admin.vaultTitle"></summary>
           <div style="display:flex;flex-direction:column;gap:0.5rem">
             <p class="muted" data-i18n="admin.vaultHint"></p>
-            <input class="form-input" id="vNewUser" type="email" data-i18n-placeholder="admin.userPh" autocomplete="off">
+            <input class="form-input" id="vNewNick" maxlength="24" data-i18n-placeholder="admin.nickPh" autocomplete="nickname">
+            <input class="form-input" id="vNewUser" type="text" data-i18n-placeholder="admin.userPh" autocomplete="off">
             <input class="form-input" id="vNewPass" type="password" data-i18n-placeholder="admin.passPh" autocomplete="new-password">
             <button class="btn btn-secondary btn-sm" id="vGenerateBtn" data-i18n="admin.vaultBtn"></button>
           </div>
         </details>
+        <button class="btn btn-secondary btn-sm" id="admForgetBtn" data-i18n="admin.forgetBtn"></button>
         <button class="btn btn-danger" id="adminLogoutBtn" data-i18n="admin.logout"></button>
       </div>
     </aside>
@@ -909,20 +922,30 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
     </div>
   </div>
 
-  <!-- Modal de login Admin -->
+  <!-- Modal de login / cadastro Admin -->
   <div class="modal" id="adminModal" role="dialog" aria-modal="true" aria-labelledby="adminModalTitle">
     <div class="modal-content">
       <div>
         <h2 class="modal-title" id="adminModalTitle" data-i18n="admin.title"></h2>
-        <p class="muted" data-i18n="admin.subtitle"></p>
+        <p class="muted" id="adminModalSub" data-i18n="admin.subtitle"></p>
       </div>
-      <div class="field"><label for="admUser" data-i18n="admin.user"></label><input class="form-input" id="admUser" type="email" autocomplete="username"></div>
+      <div class="field hidden" id="admNickField"><label for="admNick" data-i18n="chat.nicknameLabel"></label><input class="form-input" id="admNick" maxlength="24" data-i18n-placeholder="chat.nickname" autocomplete="nickname"></div>
+      <div class="field"><label for="admUser" data-i18n="admin.user"></label><input class="form-input" id="admUser" type="text" autocomplete="username"></div>
       <div class="field"><label for="admPass" data-i18n="admin.pass"></label><input class="form-input" id="admPass" type="password" autocomplete="current-password"></div>
+      <div class="field hidden" id="admPassConfirmField"><label for="admPassConfirm" data-i18n="admin.passConfirm"></label><input class="form-input" id="admPassConfirm" type="password" autocomplete="new-password"></div>
       <div class="warn-box hidden" id="admError" role="alert"></div>
       <div class="button-group">
         <button class="btn btn-primary" id="admLoginBtn" data-i18n="admin.enter"></button>
         <button class="btn btn-secondary" data-close-modal data-i18n="config.cancel"></button>
       </div>
+      <button class="link-btn hidden" id="admSwitchModeBtn" type="button" style="align-self:flex-start"></button>
+      <details id="admImportDetails">
+        <summary data-i18n="admin.importTitle"></summary>
+        <div style="display:flex;flex-direction:column;gap:0.45rem;margin-top:0.4rem">
+          <input class="form-input" id="admImportInput" data-i18n-placeholder="admin.importPh" autocomplete="off">
+          <button class="btn btn-secondary btn-sm" id="admImportBtn" type="button" data-i18n="admin.importBtn"></button>
+        </div>
+      </details>
     </div>
   </div>
 
@@ -1016,20 +1039,41 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
       'admin.login': 'Admin',
       'admin.logged': 'Admin ativo',
       'admin.title': 'Login do Administrador',
-      'admin.subtitle': 'Desbloqueie o cofre criptografado para gerenciar a câmera localmente ou pelo celular.',
-      'admin.user': 'Usuário (e-mail)',
+      'admin.subtitle': 'Desbloqueie seu cofre criptografado para gerenciar a câmera localmente ou pelo celular.',
+      'admin.createTitle': 'Criar conta Admin',
+      'admin.createSubtitle': 'Cadastre seu nome, usuário e senha para criar seu próprio cofre criptografado neste navegador.',
+      'admin.createBtn': 'Criar conta Admin',
+      'admin.created': 'Conta Admin criada neste navegador!',
+      'admin.user': 'Usuário ou e-mail',
       'admin.pass': 'Senha',
+      'admin.passConfirm': 'Confirmar senha',
+      'admin.passMismatch': 'As senhas não coincidem.',
+      'admin.passShort': 'A senha deve ter pelo menos 6 caracteres.',
+      'admin.needUser': 'Informe um usuário ou e-mail.',
+      'admin.switchToCreate': 'Criar nova conta Admin',
+      'admin.switchToLogin': 'Já tenho conta (Entrar)',
       'admin.enter': 'Desbloquear',
       'admin.wrong': 'Usuário ou senha inválidos.',
       'admin.panelTitle': 'Painel Admin',
       'admin.remoteHint': 'Conecte à sala privada da sua impressora e envie comandos assinados por HMAC ao PC Host.',
       'admin.connectRoom': '📡 Conectar à minha câmera',
-      'admin.vaultTitle': 'Gerar novo cofre (trocar senha)',
-      'admin.vaultHint': 'Gera um novo arquivo js/vault.js criptografado para substituir no GitHub.',
+      'admin.pairBtn': '📱 Parear celular (QR / Link)',
+      'admin.pairHint': 'Abra este link ou escaneie o QR Code no celular. Ele contém apenas o cofre criptografado (ainda exige seu usuário e senha).',
+      'admin.pairNeedUrl': 'Informe a URL pública HTTPS na aba Transmitir para gerar um link clicável; você também pode copiar o código abaixo.',
+      'admin.importTitle': 'Importar cofre de outro aparelho',
+      'admin.importPh': 'Cole o link ou código de pareamento...',
+      'admin.importBtn': 'Importar cofre',
+      'admin.vaultImported': 'Cofre importado! Faça login com seu usuário e senha.',
+      'admin.vaultInvalid': 'Código ou link de cofre inválido.',
+      'admin.forgetBtn': 'Esquecer conta neste navegador',
+      'admin.forgotten': 'Cofre Admin removido deste navegador.',
+      'admin.vaultTitle': 'Exportar vault.js (opcional p/ GitHub)',
+      'admin.vaultHint': 'Opcional para desenvolvedores: gera um arquivo vault.js criptografado para embutir em deploy próprio.',
+      'admin.nickPh': 'Seu nome / apelido',
       'admin.userPh': 'Novo usuário (e-mail)',
       'admin.passPh': 'Nova senha forte',
       'admin.vaultBtn': 'Baixar novo vault.js',
-      'admin.vaultSaved': 'Novo vault.js baixado! Substitua na pasta js/ e envie ao GitHub.',
+      'admin.vaultSaved': 'Novo vault.js baixado!',
       'admin.logout': 'Sair do modo Admin',
       'admin.cmdSent': 'Comando enviado ao Host!',
       'admin.connectP2p': '🔑 Entrar como Admin (P2P)',
@@ -1231,20 +1275,41 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
       'admin.login': 'Admin',
       'admin.logged': 'Admin active',
       'admin.title': 'Administrator Login',
-      'admin.subtitle': 'Unlock the encrypted vault to manage your camera locally or from mobile.',
-      'admin.user': 'Username (email)',
+      'admin.subtitle': 'Unlock your encrypted vault to manage your camera locally or from mobile.',
+      'admin.createTitle': 'Create Admin Account',
+      'admin.createSubtitle': 'Set your name, username and password to create your own encrypted vault in this browser.',
+      'admin.createBtn': 'Create Admin Account',
+      'admin.created': 'Admin account created in this browser!',
+      'admin.user': 'Username or email',
       'admin.pass': 'Password',
+      'admin.passConfirm': 'Confirm password',
+      'admin.passMismatch': 'Passwords do not match.',
+      'admin.passShort': 'Password must be at least 6 characters.',
+      'admin.needUser': 'Please enter a username or email.',
+      'admin.switchToCreate': 'Create new Admin account',
+      'admin.switchToLogin': 'I already have an account (Sign in)',
       'admin.enter': 'Unlock',
       'admin.wrong': 'Invalid username or password.',
       'admin.panelTitle': 'Admin Panel',
       'admin.remoteHint': 'Join your private printer room and send HMAC-signed commands to the Host PC.',
       'admin.connectRoom': '📡 Connect to my camera',
-      'admin.vaultTitle': 'Generate new vault (change password)',
-      'admin.vaultHint': 'Generates a new encrypted js/vault.js file to commit to GitHub.',
+      'admin.pairBtn': '📱 Pair Mobile (QR / Link)',
+      'admin.pairHint': 'Open this link or scan the QR Code on your phone. It only contains your encrypted vault (still requires your username & password).',
+      'admin.pairNeedUrl': 'Enter your public HTTPS URL in the Go Live tab for a clickable link; you can also copy the code below.',
+      'admin.importTitle': 'Import vault from another device',
+      'admin.importPh': 'Paste pairing link or code...',
+      'admin.importBtn': 'Import vault',
+      'admin.vaultImported': 'Vault imported! Sign in with your username and password.',
+      'admin.vaultInvalid': 'Invalid vault code or link.',
+      'admin.forgetBtn': 'Forget account in this browser',
+      'admin.forgotten': 'Admin vault removed from this browser.',
+      'admin.vaultTitle': 'Export vault.js (optional for GitHub)',
+      'admin.vaultHint': 'Optional for developers: generates an encrypted vault.js file to bundle in your own deploy.',
+      'admin.nickPh': 'Your name / nickname',
       'admin.userPh': 'New username (email)',
       'admin.passPh': 'New strong password',
       'admin.vaultBtn': 'Download new vault.js',
-      'admin.vaultSaved': 'New vault.js downloaded! Replace it in js/ and push to GitHub.',
+      'admin.vaultSaved': 'New vault.js downloaded!',
       'admin.logout': 'Sign out Admin',
       'admin.cmdSent': 'Command sent to Host!',
       'admin.connectP2p': '🔑 Admin Sign In (P2P)',
@@ -1405,11 +1470,22 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
       'stats.buffer': 'Buffer', 'stats.dropped': 'Perdidos', 'stats.uptime': 'Tiempo activo', 'stats.url': 'URL',
       'tabs.chat': 'Chat', 'tabs.image': 'Imagen', 'tabs.share': 'Transmitir', 'tabs.monitor': 'Monitor',
       'tabs.admin': 'Admin', 'admin.btn': 'Acceso Admin', 'admin.login': 'Admin', 'admin.logged': 'Admin activo',
-      'admin.title': 'Acceso de Administrador', 'admin.subtitle': 'Desbloquea la bóveda cifrada para gestionar la cámara.',
-      'admin.user': 'Usuario', 'admin.pass': 'Contraseña', 'admin.enter': 'Desbloquear', 'admin.wrong': 'Credenciales inválidas.',
+      'admin.title': 'Acceso de Administrador', 'admin.subtitle': 'Desbloquea tu bóveda cifrada para gestionar la cámara.',
+      'admin.createTitle': 'Crear cuenta Admin', 'admin.createSubtitle': 'Registra tu nombre, usuario y contraseña para crear tu bóveda cifrada local.',
+      'admin.createBtn': 'Crear cuenta Admin', 'admin.created': '¡Cuenta Admin creada en este navegador!',
+      'admin.user': 'Usuario o correo', 'admin.pass': 'Contraseña', 'admin.passConfirm': 'Confirmar contraseña',
+      'admin.passMismatch': 'Las contraseñas no coinciden.', 'admin.passShort': 'La contraseña debe tener al menos 6 caracteres.', 'admin.needUser': 'Ingresa un usuario o correo.',
+      'admin.switchToCreate': 'Crear nueva cuenta Admin', 'admin.switchToLogin': 'Ya tengo cuenta (Entrar)',
+      'admin.enter': 'Desbloquear', 'admin.wrong': 'Credenciales inválidas.',
       'admin.panelTitle': 'Panel Admin', 'admin.remoteHint': 'Conéctate a tu sala privada y envía comandos HMAC al Host.',
-      'admin.connectRoom': '📡 Conectar a mi cámara', 'admin.vaultTitle': 'Generar nueva bóveda',
-      'admin.vaultHint': 'Genera un nuevo js/vault.js cifrado para GitHub.', 'admin.userPh': 'Nuevo usuario',
+      'admin.connectRoom': '📡 Conectar a mi cámara',
+      'admin.pairBtn': '📱 Emparejar móvil (QR / Enlace)', 'admin.pairHint': 'Abre este enlace o escanea el QR en el móvil. Solo lleva la bóveda cifrada (pide tu usuario y clave).',
+      'admin.pairNeedUrl': 'Indica la URL pública HTTPS en Transmitir para un enlace directo; o copia el código abajo.',
+      'admin.importTitle': 'Importar bóveda de otro dispositivo', 'admin.importPh': 'Pega el enlace o código de emparejamiento...', 'admin.importBtn': 'Importar bóveda',
+      'admin.vaultImported': '¡Bóveda importada! Inicia sesión con tu usuario y clave.', 'admin.vaultInvalid': 'Código o enlace de bóveda inválido.',
+      'admin.forgetBtn': 'Olvidar cuenta en este navegador', 'admin.forgotten': 'Bóveda eliminada de este navegador.',
+      'admin.vaultTitle': 'Exportar vault.js (opcional)',
+      'admin.vaultHint': 'Opcional: genera un vault.js cifrado para tu deploy.', 'admin.nickPh': 'Tu nombre / apodo', 'admin.userPh': 'Nuevo usuario',
       'admin.passPh': 'Nueva contraseña', 'admin.vaultBtn': 'Descargar vault.js',
       'admin.vaultSaved': '¡vault.js descargado!', 'admin.logout': 'Cerrar sesión', 'admin.cmdSent': '¡Comando enviado!', 'admin.connectP2p': '🔑 Admin (P2P)',
       'chat.notLive': 'Transmisión P2P inactiva', 'chat.live': 'Sala conectada', 'chat.nickname': 'Tu apodo...', 'chat.nicknameLabel': 'Tu nombre o apodo',
@@ -1481,11 +1557,22 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
       'stats.buffer': 'Tampon', 'stats.dropped': 'Perdus', 'stats.uptime': 'Durée', 'stats.url': 'URL',
       'tabs.chat': 'Chat', 'tabs.image': 'Image', 'tabs.share': 'Diffuser', 'tabs.monitor': 'Moniteur',
       'tabs.admin': 'Admin', 'admin.btn': 'Accès Admin', 'admin.login': 'Admin', 'admin.logged': 'Admin actif',
-      'admin.title': 'Connexion Admin', 'admin.subtitle': 'Déverrouillez le coffre chiffré pour gérer la caméra.',
-      'admin.user': 'Utilisateur', 'admin.pass': 'Mot de passe', 'admin.enter': 'Déverrouiller', 'admin.wrong': 'Identifiants invalides.',
+      'admin.title': 'Connexion Admin', 'admin.subtitle': 'Déverrouillez votre coffre chiffré pour gérer la caméra.',
+      'admin.createTitle': 'Créer un compte Admin', 'admin.createSubtitle': 'Définissez nom, identifiant et mot de passe pour créer votre coffre chiffré local.',
+      'admin.createBtn': 'Créer le compte Admin', 'admin.created': 'Compte Admin créé dans ce navigateur !',
+      'admin.user': 'Utilisateur ou e-mail', 'admin.pass': 'Mot de passe', 'admin.passConfirm': 'Confirmer le mot de passe',
+      'admin.passMismatch': 'Les mots de passe ne correspondent pas.', 'admin.passShort': 'Au moins 6 caractères requis.', 'admin.needUser': 'Entrez un utilisateur ou e-mail.',
+      'admin.switchToCreate': 'Créer un nouveau compte Admin', 'admin.switchToLogin': 'J\'ai déjà un compte (Connexion)',
+      'admin.enter': 'Déverrouiller', 'admin.wrong': 'Identifiants invalides.',
       'admin.panelTitle': 'Panneau Admin', 'admin.remoteHint': 'Rejoignez votre salon privé et envoyez des commandes HMAC.',
-      'admin.connectRoom': '📡 Connecter ma caméra', 'admin.vaultTitle': 'Nouveau coffre',
-      'admin.vaultHint': 'Génère un fichier js/vault.js chiffré pour GitHub.', 'admin.userPh': 'Nouvel utilisateur',
+      'admin.connectRoom': '📡 Connecter ma caméra',
+      'admin.pairBtn': '📱 Jumeler un mobile (QR / Lien)', 'admin.pairHint': 'Ouvrez ce lien ou scannez le QR sur mobile. Coffre chiffré uniquement (identifiants requis).',
+      'admin.pairNeedUrl': 'Indiquez l\'URL HTTPS publique dans Diffuser pour un lien cliquable, ou copiez le code.',
+      'admin.importTitle': 'Importer un coffre depuis un autre appareil', 'admin.importPh': 'Collez le lien ou le code...', 'admin.importBtn': 'Importer',
+      'admin.vaultImported': 'Coffre importé ! Connectez-vous avec vos identifiants.', 'admin.vaultInvalid': 'Code ou lien invalide.',
+      'admin.forgetBtn': 'Oublier ce compte ici', 'admin.forgotten': 'Coffre supprimé de ce navigateur.',
+      'admin.vaultTitle': 'Exporter vault.js (optionnel)',
+      'admin.vaultHint': 'Optionnel : génère un fichier vault.js chiffré pour votre dépôt.', 'admin.nickPh': 'Votre nom / pseudo', 'admin.userPh': 'Nouvel utilisateur',
       'admin.passPh': 'Nouveau mot de passe', 'admin.vaultBtn': 'Télécharger vault.js',
       'admin.vaultSaved': 'vault.js téléchargé !', 'admin.logout': 'Déconnexion', 'admin.cmdSent': 'Commande envoyée !', 'admin.connectP2p': '🔑 Admin (P2P)',
       'chat.notLive': 'Diffusion P2P inactive', 'chat.live': 'Salon connecté', 'chat.nickname': 'Pseudo...', 'chat.nicknameLabel': 'Votre nom ou pseudo',
@@ -1557,11 +1644,22 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
       'stats.buffer': 'Puffer', 'stats.dropped': 'Verloren', 'stats.uptime': 'Laufzeit', 'stats.url': 'URL',
       'tabs.chat': 'Chat', 'tabs.image': 'Bild', 'tabs.share': 'Streamen', 'tabs.monitor': 'Monitor',
       'tabs.admin': 'Admin', 'admin.btn': 'Admin-Zugang', 'admin.login': 'Admin', 'admin.logged': 'Admin aktiv',
-      'admin.title': 'Admin-Anmeldung', 'admin.subtitle': 'Entsperren Sie den verschlüsselten Tresor.',
-      'admin.user': 'Benutzer', 'admin.pass': 'Passwort', 'admin.enter': 'Entsperren', 'admin.wrong': 'Ungültige Zugangsdaten.',
+      'admin.title': 'Admin-Anmeldung', 'admin.subtitle': 'Entsperren Sie Ihren verschlüsselten Tresor.',
+      'admin.createTitle': 'Admin-Konto erstellen', 'admin.createSubtitle': 'Name, Benutzer und Passwort für Ihren eigenen lokalen Tresor festlegen.',
+      'admin.createBtn': 'Admin-Konto erstellen', 'admin.created': 'Admin-Konto in diesem Browser erstellt!',
+      'admin.user': 'Benutzer oder E-Mail', 'admin.pass': 'Passwort', 'admin.passConfirm': 'Passwort bestätigen',
+      'admin.passMismatch': 'Passwörter stimmen nicht überein.', 'admin.passShort': 'Mindestens 6 Zeichen erforderlich.', 'admin.needUser': 'Bitte Benutzer oder E-Mail eingeben.',
+      'admin.switchToCreate': 'Neues Admin-Konto erstellen', 'admin.switchToLogin': 'Ich habe schon ein Konto',
+      'admin.enter': 'Entsperren', 'admin.wrong': 'Ungültige Zugangsdaten.',
       'admin.panelTitle': 'Admin-Bereich', 'admin.remoteHint': 'Verbinden und HMAC-signierte Befehle an den Host senden.',
-      'admin.connectRoom': '📡 Mit Kamera verbinden', 'admin.vaultTitle': 'Neuer Tresor',
-      'admin.vaultHint': 'Erzeugt eine neue js/vault.js für GitHub.', 'admin.userPh': 'Neuer Benutzer',
+      'admin.connectRoom': '📡 Mit Kamera verbinden',
+      'admin.pairBtn': '📱 Handy koppeln (QR / Link)', 'admin.pairHint': 'Link auf dem Handy öffnen oder QR scannen. Enthält nur den verschlüsselten Tresor.',
+      'admin.pairNeedUrl': 'Öffentliche HTTPS-URL im Tab Streamen angeben oder Code unten kopieren.',
+      'admin.importTitle': 'Tresor von anderem Gerät importieren', 'admin.importPh': 'Kopplungslink oder Code einfügen...', 'admin.importBtn': 'Tresor importieren',
+      'admin.vaultImported': 'Tresor importiert! Bitte mit Benutzer und Passwort anmelden.', 'admin.vaultInvalid': 'Ungültiger Tresor-Code oder Link.',
+      'admin.forgetBtn': 'Konto hier vergessen', 'admin.forgotten': 'Admin-Tresor aus diesem Browser entfernt.',
+      'admin.vaultTitle': 'vault.js exportieren (optional)',
+      'admin.vaultHint': 'Optional: erzeugt eine verschlüsselte vault.js für eigenes Hosting.', 'admin.nickPh': 'Dein Name / Spitzname', 'admin.userPh': 'Neuer Benutzer',
       'admin.passPh': 'Neues Passwort', 'admin.vaultBtn': 'vault.js herunterladen',
       'admin.vaultSaved': 'vault.js heruntergeladen!', 'admin.logout': 'Abmelden', 'admin.cmdSent': 'Befehl gesendet!', 'admin.connectP2p': '🔑 Admin (P2P)',
       'chat.notLive': 'P2P-Stream inaktiv', 'chat.live': 'Raum verbunden', 'chat.nickname': 'Spitzname...', 'chat.nicknameLabel': 'Name oder Spitzname',
@@ -1633,11 +1731,22 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
       'stats.buffer': 'Buffer', 'stats.dropped': 'Persi', 'stats.uptime': 'Attivo', 'stats.url': 'URL',
       'tabs.chat': 'Chat', 'tabs.image': 'Immagine', 'tabs.share': 'Trasmetti', 'tabs.monitor': 'Monitor',
       'tabs.admin': 'Admin', 'admin.btn': 'Accesso Admin', 'admin.login': 'Admin', 'admin.logged': 'Admin attivo',
-      'admin.title': 'Accesso Amministratore', 'admin.subtitle': 'Sblocca il vault cifrato per gestire la camera.',
-      'admin.user': 'Utente', 'admin.pass': 'Password', 'admin.enter': 'Sblocca', 'admin.wrong': 'Credenziali non valide.',
+      'admin.title': 'Accesso Amministratore', 'admin.subtitle': 'Sblocca il tuo vault cifrato per gestire la camera.',
+      'admin.createTitle': 'Crea account Admin', 'admin.createSubtitle': 'Inserisci nome, utente e password per creare il tuo vault cifrato locale.',
+      'admin.createBtn': 'Crea account Admin', 'admin.created': 'Account Admin creato in questo browser!',
+      'admin.user': 'Utente o email', 'admin.pass': 'Password', 'admin.passConfirm': 'Conferma password',
+      'admin.passMismatch': 'Le password non coincidono.', 'admin.passShort': 'La password deve avere almeno 6 caratteri.', 'admin.needUser': 'Inserisci utente o email.',
+      'admin.switchToCreate': 'Crea nuovo account Admin', 'admin.switchToLogin': 'Ho già un account (Accedi)',
+      'admin.enter': 'Sblocca', 'admin.wrong': 'Credenziali non valide.',
       'admin.panelTitle': 'Pannello Admin', 'admin.remoteHint': 'Connettiti alla stanza privata e invia comandi HMAC.',
-      'admin.connectRoom': '📡 Connetti alla camera', 'admin.vaultTitle': 'Nuovo vault',
-      'admin.vaultHint': 'Genera un nuovo js/vault.js cifrato per GitHub.', 'admin.userPh': 'Nuovo utente',
+      'admin.connectRoom': '📡 Connetti alla camera',
+      'admin.pairBtn': '📱 Abbina cellulare (QR / Link)', 'admin.pairHint': 'Apri il link o scansiona il QR sul telefono. Contiene solo il vault cifrato.',
+      'admin.pairNeedUrl': 'Inserisci l\'URL HTTPS pubblico in Trasmetti o copia il codice sotto.',
+      'admin.importTitle': 'Importa vault da altro dispositivo', 'admin.importPh': 'Incolla link o codice di abbinamento...', 'admin.importBtn': 'Importa vault',
+      'admin.vaultImported': 'Vault importato! Accedi con utente e password.', 'admin.vaultInvalid': 'Codice o link non valido.',
+      'admin.forgetBtn': 'Dimentica account qui', 'admin.forgotten': 'Vault rimosso da questo browser.',
+      'admin.vaultTitle': 'Esporta vault.js (opzionale)',
+      'admin.vaultHint': 'Opzionale: genera un file vault.js cifrato per il tuo deploy.', 'admin.nickPh': 'Tuo nome / nickname', 'admin.userPh': 'Nuovo utente',
       'admin.passPh': 'Nuova password', 'admin.vaultBtn': 'Scarica vault.js',
       'admin.vaultSaved': 'vault.js scaricato!', 'admin.logout': 'Esci', 'admin.cmdSent': 'Comando inviato!', 'admin.connectP2p': '🔑 Admin (P2P)',
       'chat.notLive': 'Diretta P2P inattiva', 'chat.live': 'Stanza connessa', 'chat.nickname': 'Nickname...', 'chat.nicknameLabel': 'Nome o nickname',
@@ -1709,11 +1818,22 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
       'stats.buffer': 'Буфер', 'stats.dropped': 'Пропуски', 'stats.uptime': 'Время', 'stats.url': 'URL',
       'tabs.chat': 'Чат', 'tabs.image': 'Изображение', 'tabs.share': 'Эфир', 'tabs.monitor': 'Монитор',
       'tabs.admin': 'Админ', 'admin.btn': 'Вход админа', 'admin.login': 'Админ', 'admin.logged': 'Админ',
-      'admin.title': 'Вход администратора', 'admin.subtitle': 'Расшифруйте хранилище для управления камерой.',
-      'admin.user': 'Логин', 'admin.pass': 'Пароль', 'admin.enter': 'Войти', 'admin.wrong': 'Неверный логин или пароль.',
+      'admin.title': 'Вход администратора', 'admin.subtitle': 'Расшифруйте своё хранилище для управления камерой.',
+      'admin.createTitle': 'Создать аккаунт Админа', 'admin.createSubtitle': 'Укажите имя, логин и пароль для создания зашифрованного хранилища в браузере.',
+      'admin.createBtn': 'Создать аккаунт', 'admin.created': 'Аккаунт Админа создан в этом браузере!',
+      'admin.user': 'Логин или e-mail', 'admin.pass': 'Пароль', 'admin.passConfirm': 'Повторите пароль',
+      'admin.passMismatch': 'Пароли не совпадают.', 'admin.passShort': 'Пароль минимум 6 символов.', 'admin.needUser': 'Введите логин или e-mail.',
+      'admin.switchToCreate': 'Создать новый аккаунт', 'admin.switchToLogin': 'Уже есть аккаунт (Войти)',
+      'admin.enter': 'Войти', 'admin.wrong': 'Неверный логин или пароль.',
       'admin.panelTitle': 'Панель админа', 'admin.remoteHint': 'Подключитесь к комнате и отправляйте HMAC-команды.',
-      'admin.connectRoom': '📡 Подключиться к камере', 'admin.vaultTitle': 'Новое хранилище',
-      'admin.vaultHint': 'Создаёт новый js/vault.js для GitHub.', 'admin.userPh': 'Новый логин',
+      'admin.connectRoom': '📡 Подключиться к камере',
+      'admin.pairBtn': '📱 Привязать телефон (QR / Ссылка)', 'admin.pairHint': 'Откройте ссылку или QR на телефоне. Передаётся только зашифрованное хранилище.',
+      'admin.pairNeedUrl': 'Укажите публичный HTTPS URL во вкладке Эфир или скопируйте код ниже.',
+      'admin.importTitle': 'Импорт с другого устройства', 'admin.importPh': 'Вставьте ссылку или код...', 'admin.importBtn': 'Импортировать',
+      'admin.vaultImported': 'Импортировано! Войдите с вашим логином и паролем.', 'admin.vaultInvalid': 'Неверный код или ссылка.',
+      'admin.forgetBtn': 'Забыть аккаунт здесь', 'admin.forgotten': 'Хранилище удалено из браузера.',
+      'admin.vaultTitle': 'Экспорт vault.js (опционально)',
+      'admin.vaultHint': 'Опционально: создаёт зашифрованный vault.js для GitHub.', 'admin.nickPh': 'Ваше имя / ник', 'admin.userPh': 'Новый логин',
       'admin.passPh': 'Новый пароль', 'admin.vaultBtn': 'Скачать vault.js',
       'admin.vaultSaved': 'vault.js скачан!', 'admin.logout': 'Выйти', 'admin.cmdSent': 'Команда отправлена!', 'admin.connectP2p': '🔑 Админ (P2P)',
       'chat.notLive': 'P2P эфир неактивен', 'chat.live': 'Комната активна', 'chat.nickname': 'Никнейм...', 'chat.nicknameLabel': 'Ваше имя или ник',
@@ -1786,10 +1906,21 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
       'tabs.chat': 'チャット', 'tabs.image': '画質', 'tabs.share': 'ライブ配信', 'tabs.monitor': '監視',
       'tabs.admin': '管理', 'admin.btn': '管理者ログイン', 'admin.login': 'Admin', 'admin.logged': '管理者',
       'admin.title': '管理者ログイン', 'admin.subtitle': '暗号化ボールトを解除して遠隔操作します。',
-      'admin.user': 'ユーザー', 'admin.pass': 'パスワード', 'admin.enter': '解除', 'admin.wrong': '認証に失敗しました。',
+      'admin.createTitle': '管理者アカウント作成', 'admin.createSubtitle': '名前・ユーザー・パスワードを設定し、このブラウザに暗号化ボールトを作成します。',
+      'admin.createBtn': 'アカウント作成', 'admin.created': '管理者アカウントを作成しました！',
+      'admin.user': 'ユーザー / メール', 'admin.pass': 'パスワード', 'admin.passConfirm': 'パスワード確認',
+      'admin.passMismatch': 'パスワードが一致しません。', 'admin.passShort': 'パスワードは6文字以上にしてください。', 'admin.needUser': 'ユーザーまたはメールを入力してください。',
+      'admin.switchToCreate': '新規管理者を作成', 'admin.switchToLogin': 'アカウントをお持ちの方 (ログイン)',
+      'admin.enter': '解除', 'admin.wrong': '認証に失敗しました。',
       'admin.panelTitle': '管理パネル', 'admin.remoteHint': '専用ルームに接続し、HMAC署名コマンドを送信します。',
-      'admin.connectRoom': '📡 カメラに接続', 'admin.vaultTitle': '新しいボールト生成',
-      'admin.vaultHint': 'GitHub用の暗号化済み js/vault.js を生成します。', 'admin.userPh': '新しいユーザー',
+      'admin.connectRoom': '📡 カメラに接続',
+      'admin.pairBtn': '📱 スマホと連携 (QR / リンク)', 'admin.pairHint': 'スマホでこのリンクを開くかQRを読み取ってください（暗号化済みボールトのみ送信）。',
+      'admin.pairNeedUrl': '公開HTTPS URLを「ライブ配信」タブで入力するか、下のコードをコピーしてください。',
+      'admin.importTitle': '別端末からボールトをインポート', 'admin.importPh': '連携リンクまたはコードを貼り付け...', 'admin.importBtn': 'インポート',
+      'admin.vaultImported': 'インポート完了！ユーザーとパスワードでログインしてください。', 'admin.vaultInvalid': '無効なコードまたはリンクです。',
+      'admin.forgetBtn': 'このブラウザのアカウントを削除', 'admin.forgotten': 'ボールトを削除しました。',
+      'admin.vaultTitle': 'vault.js 書き出し (任意)',
+      'admin.vaultHint': '任意：独自デプロイ用の暗号化 vault.js を生成します。', 'admin.nickPh': '名前 / ニックネーム', 'admin.userPh': '新しいユーザー',
       'admin.passPh': '新しいパスワード', 'admin.vaultBtn': 'vault.js をダウンロード',
       'admin.vaultSaved': 'vault.js を保存しました！', 'admin.logout': 'ログアウト', 'admin.cmdSent': '送信しました！', 'admin.connectP2p': '🔑 管理者 (P2P)',
       'chat.notLive': 'P2P配信停止中', 'chat.live': '接続中', 'chat.nickname': 'ニックネーム...', 'chat.nicknameLabel': '名前 / ニックネーム',
@@ -1861,11 +1992,22 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
       'stats.buffer': '缓冲', 'stats.dropped': '丢帧', 'stats.uptime': '时长', 'stats.url': '地址',
       'tabs.chat': '聊天', 'tabs.image': '画质', 'tabs.share': '直播', 'tabs.monitor': '监控',
       'tabs.admin': '管理', 'admin.btn': '管理员登录', 'admin.login': 'Admin', 'admin.logged': '管理员',
-      'admin.title': '管理员登录', 'admin.subtitle': '解锁加密保险库以本地或远程管理摄像头。',
-      'admin.user': '用户名', 'admin.pass': '密码', 'admin.enter': '解锁', 'admin.wrong': '用户名或密码错误。',
+      'admin.title': '管理员登录', 'admin.subtitle': '解锁您的加密保险库以本地或远程管理摄像头。',
+      'admin.createTitle': '创建管理员账户', 'admin.createSubtitle': '设置您的昵称、用户名和密码，在此浏览器中创建专属加密保险库。',
+      'admin.createBtn': '创建管理员账户', 'admin.created': '管理员账户已在此浏览器中创建！',
+      'admin.user': '用户名或邮箱', 'admin.pass': '密码', 'admin.passConfirm': '确认密码',
+      'admin.passMismatch': '两次输入的密码不一致。', 'admin.passShort': '密码至少需要 6 个字符。', 'admin.needUser': '请输入用户名或邮箱。',
+      'admin.switchToCreate': '创建新管理员账户', 'admin.switchToLogin': '已有账户 (去登录)',
+      'admin.enter': '解锁', 'admin.wrong': '用户名或密码错误。',
       'admin.panelTitle': '管理面板', 'admin.remoteHint': '加入私有房间并向主机发送 HMAC 签名指令。',
-      'admin.connectRoom': '📡 连接我的摄像头', 'admin.vaultTitle': '生成新保险库',
-      'admin.vaultHint': '生成新的加密 js/vault.js 上传到 GitHub。', 'admin.userPh': '新用户名',
+      'admin.connectRoom': '📡 连接我的摄像头',
+      'admin.pairBtn': '📱 配对手机 (二维码 / 链接)', 'admin.pairHint': '在手机上打开此链接或扫描二维码。仅包含加密保险库（仍需账号密码解锁）。',
+      'admin.pairNeedUrl': '请在“直播”选项卡填写公开 HTTPS 地址以生成可点击链接，或复制下方代码。',
+      'admin.importTitle': '从其他设备导入保险库', 'admin.importPh': '粘贴配对链接或代码...', 'admin.importBtn': '导入保险库',
+      'admin.vaultImported': '保险库已导入！请使用您的用户名和密码登录。', 'admin.vaultInvalid': '无效的保险库代码或链接。',
+      'admin.forgetBtn': '在此浏览器中移除账户', 'admin.forgotten': '已从此浏览器移除管理员保险库。',
+      'admin.vaultTitle': '导出 vault.js (可选)',
+      'admin.vaultHint': '可选：为自定义部署生成加密的 vault.js 文件。', 'admin.nickPh': '您的名字 / 昵称', 'admin.userPh': '新用户名',
       'admin.passPh': '新密码', 'admin.vaultBtn': '下载 vault.js',
       'admin.vaultSaved': '已下载 vault.js！', 'admin.logout': '退出管理', 'admin.cmdSent': '指令已发送！', 'admin.connectP2p': '🔑 管理员 (P2P)',
       'chat.notLive': 'P2P 直播未开启', 'chat.live': '房间已连接', 'chat.nickname': '昵称...', 'chat.nicknameLabel': '你的名字或昵称',
@@ -1938,10 +2080,21 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
       'tabs.chat': '채팅', 'tabs.image': '화질', 'tabs.share': '방송', 'tabs.monitor': '모니터',
       'tabs.admin': '관리자', 'admin.btn': '관리자 로그인', 'admin.login': 'Admin', 'admin.logged': '관리자',
       'admin.title': '관리자 로그인', 'admin.subtitle': '암호화된 볼트를 잠금 해제하여 원격 관리합니다.',
-      'admin.user': '사용자', 'admin.pass': '비밀번호', 'admin.enter': '잠금 해제', 'admin.wrong': '아이디 또는 비밀번호가 잘못되었습니다.',
+      'admin.createTitle': '관리자 계정 만들기', 'admin.createSubtitle': '이름, 사용자 및 비밀번호를 설정하여 이 브라우저에 암호화 볼트를 만듭니다.',
+      'admin.createBtn': '관리자 계정 생성', 'admin.created': '이 브라우저에 관리자 계정이 생성되었습니다!',
+      'admin.user': '사용자 또는 이메일', 'admin.pass': '비밀번호', 'admin.passConfirm': '비밀번호 확인',
+      'admin.passMismatch': '비밀번호가 일치하지 않습니다.', 'admin.passShort': '비밀번호는 최소 6자 이상이어야 합니다.', 'admin.needUser': '사용자 또는 이메일을 입력하세요.',
+      'admin.switchToCreate': '새 관리자 계정 만들기', 'admin.switchToLogin': '기존 계정이 있음 (로그인)',
+      'admin.enter': '잠금 해제', 'admin.wrong': '아이디 또는 비밀번호가 잘못되었습니다.',
       'admin.panelTitle': '관리자 패널', 'admin.remoteHint': '비공개 방에 접속해 HMAC 서명 명령을 전송합니다.',
-      'admin.connectRoom': '📡 내 카메라 연결', 'admin.vaultTitle': '새 볼트 생성',
-      'admin.vaultHint': 'GitHub용 암호화 js/vault.js 파일을 생성합니다.', 'admin.userPh': '새 사용자',
+      'admin.connectRoom': '📡 내 카메라 연결',
+      'admin.pairBtn': '📱 모바일 페어링 (QR / 링크)', 'admin.pairHint': '모바일에서 링크를 열거나 QR을 스캔하세요. 암호화된 볼트만 포함됩니다.',
+      'admin.pairNeedUrl': '방송 탭에 공개 HTTPS URL을 입력하면 바로 여는 링크가 생성됩니다. 아래 코드를 복사할 수도 있습니다.',
+      'admin.importTitle': '다른 기기에서 볼트 가져오기', 'admin.importPh': '페어링 링크 또는 코드 붙여넣기...', 'admin.importBtn': '볼트 가져오기',
+      'admin.vaultImported': '볼트를 가져왔습니다! 사용자와 비밀번호로 로그인하세요.', 'admin.vaultInvalid': '잘못된 볼트 코드 또는 링크입니다.',
+      'admin.forgetBtn': '이 브라우저에서 계정 삭제', 'admin.forgotten': '이 브라우저에서 관리자 볼트가 제거되었습니다.',
+      'admin.vaultTitle': 'vault.js 내보내기 (선택 사항)',
+      'admin.vaultHint': '선택 사항: 자체 배포용 암호화 vault.js 파일을 생성합니다.', 'admin.nickPh': '이름 / 닉네임', 'admin.userPh': '새 사용자',
       'admin.passPh': '새 비밀번호', 'admin.vaultBtn': 'vault.js 다운로드',
       'admin.vaultSaved': 'vault.js 다운로드 완료!', 'admin.logout': '로그아웃', 'admin.cmdSent': '명령 전송됨!', 'admin.connectP2p': '🔑 관리자 (P2P)',
       'chat.notLive': 'P2P 방송 비활성', 'chat.live': '방 연결됨', 'chat.nickname': '닉네임...', 'chat.nicknameLabel': '이름 또는 닉네임',
@@ -2334,7 +2487,7 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
 
     const payload = {
       user: String(username).trim().toLowerCase(),
-      nick: extra.nick || 'Admin',
+      nick: String(extra.nick || '').trim(),
       roomId: extra.roomId || `fenix-${randomHex(8)}`,
       hmacKey: extra.hmacKey || randomHex(32),
       createdAt: Date.now()
@@ -2398,23 +2551,71 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
     return ok;
   }
 
-  RC.auth = { ITERATIONS, createVault, unlockVault, signCommand, verifyCommand };
+  /** Codifica um cofre criptografado em token Base64URL para link/QR Code de pareamento. */
+  function encodeVaultToken(vault) {
+    if (!vault || typeof vault.salt !== 'string' || typeof vault.iv !== 'string' || typeof vault.data !== 'string') {
+      throw new Error('INVALID_VAULT');
+    }
+    const clean = {
+      v: vault.v || 1,
+      iter: vault.iter || ITERATIONS,
+      salt: vault.salt,
+      iv: vault.iv,
+      data: vault.data
+    };
+    return toB64(enc.encode(JSON.stringify(clean)))
+      .replace(/\+/g, '-')
+      .replace(/\//g, '_')
+      .replace(/=+$/, '');
+  }
+
+  /** Decodifica token Base64URL (ou URL contendo ?vault=...) de volta para objeto cofre. */
+  function decodeVaultToken(tokenOrUrl) {
+    let raw = String(tokenOrUrl || '').trim();
+    if (!raw) throw new Error('INVALID_VAULT_TOKEN');
+    if (/vault=/i.test(raw)) {
+      try {
+        const u = new URL(raw, 'https://localhost/');
+        const qp = u.searchParams.get('vault');
+        if (qp) raw = qp.trim();
+      } catch (e) {
+        const m = raw.match(/[?&#]vault=([^&#]+)/i);
+        if (m) raw = decodeURIComponent(m[1]).trim();
+      }
+    }
+    const norm = raw.replace(/-/g, '+').replace(/_/g, '/');
+    const pad = norm.length % 4 ? '='.repeat(4 - (norm.length % 4)) : '';
+    let parsed;
+    try {
+      parsed = JSON.parse(dec.decode(fromB64(norm + pad)));
+    } catch (e) {
+      throw new Error('INVALID_VAULT_TOKEN');
+    }
+    if (!parsed || typeof parsed.salt !== 'string' || !parsed.salt ||
+        typeof parsed.iv !== 'string' || !parsed.iv ||
+        typeof parsed.data !== 'string' || !parsed.data) {
+      throw new Error('INVALID_VAULT_TOKEN');
+    }
+    return {
+      v: Number(parsed.v) || 1,
+      iter: Number(parsed.iter) || ITERATIONS,
+      salt: parsed.salt,
+      iv: parsed.iv,
+      data: parsed.data
+    };
+  }
+
+  RC.auth = { ITERATIONS, createVault, unlockVault, signCommand, verifyCommand, encodeVaultToken, decodeVaultToken };
   if (typeof module !== 'undefined' && module.exports) module.exports = RC.auth;
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
   <script>
 /* js/vault.js */
-/* Fenix Cam - cofre criptografado (AES-256-GCM + PBKDF2-SHA256) */
+/* Fenix Cam - cofre opcional embutido (deixe null para cadastro local de cada usuario) */
 (function (root) {
   const RC = (root.RC = root.RC || {});
-  RC.VAULT = {
-  "v": 1,
-  "iter": 310000,
-  "salt": "UUhsJIU+P+mlZ99bzMu+HQ==",
-  "iv": "db0FKyphxgSOk6e4",
-  "data": "9j/eduAzSZjAK/N+mU7yE+A7SwV4MEpeInZST9fWRtEzdUNcD/b31t1lzMzCTX/6iVAmXBsmO0WU8y3QbdlFJ3aa34GaiIojjinrEmO5bKV18n5ImMAzOEcDe1LfKuVwlXly4s2RIZG6C5yejxMoaYF5t6UjCdamC34E9228Jr0OgepTz+n+ATjSwpdabNmEyJhAtKVn77tNv9RICuebj3B7hbpm4d2u8c3pSQGPCRl5v2q64Bef9SLGwjuCKI2EeC+mJIv0"
-};
+  RC.VAULT = null;
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
@@ -4199,7 +4400,7 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
   player.on('log', addLog);
 
   // ---------- Perfis de impressora + migracao do formato legado ----------
-  const DEFAULT_PROFILE = { id: 'default', name: 'Anycubic LAN', protocol: 'http', host: '192.168.1.6', path: '18088/flv', format: 'auto' };
+  const DEFAULT_PROFILE = { id: 'default', name: '', protocol: 'http', host: '', path: '18088/flv', format: 'auto' };
   const PRESETS = {
     anycubic: { name: 'Anycubic Kobra', protocol: 'http', path: '18088/flv', format: 'flv' },
     creality: { name: 'Creality K1 / V3', protocol: 'http', path: '8080/?action=stream', format: 'mjpeg' },
@@ -4238,13 +4439,14 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
   function renderProfileSelect() {
     const sel = $('profileSelect');
     sel.innerHTML = '';
+    sel.classList.toggle('hidden', !profiles.length);
     profiles.forEach((p) => {
       const opt = document.createElement('option');
       opt.value = p.id;
       opt.textContent = p.name || p.host;
       sel.appendChild(opt);
     });
-    if (activeProfileId) sel.value = activeProfileId;
+    if (activeProfileId && profiles.length) sel.value = activeProfileId;
   }
 
   function startActiveProfile() {
@@ -4940,6 +5142,17 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
 
   $('goLiveBtn').addEventListener('click', async () => {
     if (share.active) { await share.stop(); return; }
+    const hostNick = $('nickInput').value.trim() || (adminSession && adminSession.nick ? adminSession.nick.trim() : '');
+    if (hostNick.length < 2) {
+      openTab('chat');
+      $('nickInput').setAttribute('aria-invalid', 'true');
+      $('nickInput').focus();
+      toast(t('chat.needNick'), 'warn');
+      return;
+    }
+    $('nickInput').value = hostNick;
+    store.set('nick', hostNick);
+    updateChatNickPill(hostNick);
     $('goLiveBtn').disabled = true;
     try {
       await share.startHost({
@@ -4947,7 +5160,7 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
         password: $('sharePassword').value,
         maxUsers: Number($('shareMax').value) || 8,
         processed: $('shareProcessed').checked,
-        nick: $('nickInput').value.trim() || (adminSession ? adminSession.nick : 'Host'),
+        nick: hostNick,
         meta: getBroadcastMeta(),
         adminBeacon: adminSession ? { roomId: adminSession.roomId, hmacKey: adminSession.hmacKey } : null,
         turnUrl: $('turnUrl').value.trim(),
@@ -5102,12 +5315,12 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
 
   $('cfgNewBtn').addEventListener('click', () => openConfigModal(true));
   $('cfgDefaultBtn').addEventListener('click', () => {
+    const p = PRESETS.anycubic;
     $('cfgPreset').value = 'anycubic';
-    $('cfgName').value = DEFAULT_PROFILE.name;
-    $('cfgProtocol').value = DEFAULT_PROFILE.protocol;
-    $('cfgHost').value = DEFAULT_PROFILE.host;
-    $('cfgPath').value = DEFAULT_PROFILE.path;
-    $('cfgFormat').value = DEFAULT_PROFILE.format;
+    $('cfgName').value = p.name;
+    $('cfgProtocol').value = p.protocol;
+    $('cfgPath').value = p.path;
+    $('cfgFormat').value = p.format;
     updateCfgPreview();
   });
   $('cfgDeleteBtn').addEventListener('click', () => {
@@ -5150,9 +5363,54 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
     else if (e.key === '?') $('shortcutsModal').classList.add('open');
   });
 
-  // ---------- Admin (Cofre AES-GCM + Comandos remotos HMAC) ----------
+  // ---------- Admin (Cofre local AES-GCM + Pareamento + Comandos remotos HMAC) ----------
   let adminSession = null;
+  let adminModalMode = 'login'; // 'setup' | 'login'
   let remoteAllowChat = true;
+
+  function isValidVault(v) {
+    return !!(v && typeof v.salt === 'string' && v.salt && typeof v.iv === 'string' && v.iv && typeof v.data === 'string' && v.data);
+  }
+
+  function getActiveVault() {
+    const local = store.get('adminVault', null);
+    if (isValidVault(local)) return local;
+    if (isValidVault(RC.VAULT)) return RC.VAULT;
+    return null;
+  }
+
+  function renderAdminModalTexts() {
+    const isSetup = adminModalMode === 'setup';
+    $('adminModalTitle').textContent = t(isSetup ? 'admin.createTitle' : 'admin.title');
+    $('adminModalSub').textContent = t(isSetup ? 'admin.createSubtitle' : 'admin.subtitle');
+    $('admNickField').classList.toggle('hidden', !isSetup);
+    $('admPassConfirmField').classList.toggle('hidden', !isSetup);
+    $('admPass').setAttribute('autocomplete', isSetup ? 'new-password' : 'current-password');
+    $('admLoginBtn').textContent = t(isSetup ? 'admin.createBtn' : 'admin.enter');
+    const hasVault = !!getActiveVault();
+    $('admSwitchModeBtn').classList.toggle('hidden', isSetup && !hasVault);
+    $('admSwitchModeBtn').textContent = t(isSetup ? 'admin.switchToLogin' : 'admin.switchToCreate');
+  }
+
+  function openAdminModal(forceMode) {
+    const hasVault = !!getActiveVault();
+    adminModalMode = forceMode || (hasVault ? 'login' : 'setup');
+    $('admError').classList.add('hidden');
+    $('admPass').value = '';
+    $('admPassConfirm').value = '';
+    if (adminModalMode === 'setup' && !$('admNick').value.trim()) {
+      $('admNick').value = $('nickInput').value.trim() || store.get('nick', '');
+    }
+    $('admImportDetails').open = false;
+    $('admImportInput').value = '';
+    renderAdminModalTexts();
+    $('adminModal').classList.add('open');
+    if (adminModalMode === 'setup') {
+      ($('admNick').value.trim() ? $('admUser') : $('admNick')).focus();
+    } else {
+      ($('admUser').value.trim() ? $('admPass') : $('admUser')).focus();
+    }
+  }
 
   function applyAdminSession(session) {
     adminSession = session || null;
@@ -5162,8 +5420,13 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
     share.setAuthKey(session ? session.hmacKey : '');
     if (session) {
       try { sessionStorage.setItem('rc.adminSession', JSON.stringify(session)); } catch (e) { /* ignora */ }
-      if (!$('nickInput').value.trim()) $('nickInput').value = session.nick || 'Admin';
+      if (session.nick && !$('nickInput').value.trim()) {
+        $('nickInput').value = session.nick;
+        store.set('nick', session.nick);
+        updateChatNickPill(session.nick);
+      }
     } else {
+      $('admPairBox').classList.add('hidden');
       try { sessionStorage.removeItem('rc.adminSession'); } catch (e) { /* ignora */ }
       if (activeTab === 'admin') openTab('chat');
     }
@@ -5205,19 +5468,55 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
 
   $('adminBtn').addEventListener('click', () => {
     if (adminSession) { openTab('admin'); return; }
+    openAdminModal();
+  });
+
+  $('admSwitchModeBtn').addEventListener('click', () => {
     $('admError').classList.add('hidden');
-    $('admPass').value = '';
-    $('adminModal').classList.add('open');
-    $('admUser').focus();
+    adminModalMode = adminModalMode === 'setup' ? 'login' : 'setup';
+    renderAdminModalTexts();
   });
 
   $('admLoginBtn').addEventListener('click', async () => {
     const u = $('admUser').value.trim();
     const p = $('admPass').value;
     const err = $('admError');
+    err.classList.add('hidden');
+
+    if (adminModalMode === 'setup') {
+      const nick = $('admNick').value.trim();
+      const p2 = $('admPassConfirm').value;
+      if (nick.length < 2) { err.textContent = t('chat.needNick'); err.classList.remove('hidden'); $('admNick').focus(); return; }
+      if (!u) { err.textContent = t('admin.needUser'); err.classList.remove('hidden'); $('admUser').focus(); return; }
+      if (p.length < 6) { err.textContent = t('admin.passShort'); err.classList.remove('hidden'); $('admPass').focus(); return; }
+      if (p !== p2) { err.textContent = t('admin.passMismatch'); err.classList.remove('hidden'); $('admPassConfirm').focus(); return; }
+      $('admLoginBtn').disabled = true;
+      try {
+        const vault = await RC.auth.createVault(u, p, { nick });
+        store.set('adminVault', vault);
+        const session = await RC.auth.unlockVault(vault, u, p);
+        applyAdminSession(session);
+        closeModals();
+        openTab('admin');
+        toast(t('admin.created'), 'success');
+      } catch (e) {
+        err.textContent = e.message;
+        err.classList.remove('hidden');
+      } finally {
+        $('admLoginBtn').disabled = false;
+      }
+      return;
+    }
+
+    const vault = getActiveVault();
+    if (!vault) {
+      adminModalMode = 'setup';
+      renderAdminModalTexts();
+      return;
+    }
     $('admLoginBtn').disabled = true;
     try {
-      const session = await RC.auth.unlockVault(RC.VAULT, u, p);
+      const session = await RC.auth.unlockVault(vault, u, p);
       applyAdminSession(session);
       closeModals();
       openTab('admin');
@@ -5229,8 +5528,72 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
       $('admLoginBtn').disabled = false;
     }
   });
-  $('admPass').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('admLoginBtn').click(); });
+  $('admPass').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      if (adminModalMode === 'setup') $('admPassConfirm').focus();
+      else $('admLoginBtn').click();
+    }
+  });
+  $('admPassConfirm').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') $('admLoginBtn').click();
+  });
+
+  $('admImportBtn').addEventListener('click', () => {
+    const raw = $('admImportInput').value.trim();
+    const err = $('admError');
+    try {
+      const vault = RC.auth.decodeVaultToken(raw);
+      store.set('adminVault', vault);
+      $('admImportInput').value = '';
+      $('admImportDetails').open = false;
+      err.classList.add('hidden');
+      adminModalMode = 'login';
+      renderAdminModalTexts();
+      toast(t('admin.vaultImported'), 'success', 5000);
+      $('admUser').focus();
+    } catch (e) {
+      err.textContent = t('admin.vaultInvalid');
+      err.classList.remove('hidden');
+    }
+  });
+
   $('adminLogoutBtn').addEventListener('click', () => applyAdminSession(null));
+
+  $('admForgetBtn').addEventListener('click', () => {
+    store.remove('adminVault');
+    applyAdminSession(null);
+    toast(t('admin.forgotten'), 'info');
+  });
+
+  $('admPairBtn').addEventListener('click', () => {
+    const vault = getActiveVault();
+    if (!vault) return;
+    const token = RC.auth.encodeVaultToken(vault);
+    const rawBase = $('shareViewerUrl').value.trim();
+    let pairUrl = '';
+    if (rawBase || location.protocol !== 'file:') {
+      const candidate = rawBase ? (/^https?:\/\//i.test(rawBase) ? rawBase : `https://${rawBase}`) : (location.origin + location.pathname);
+      try {
+        const u = new URL(candidate, location.href);
+        u.searchParams.set('vault', token);
+        pairUrl = u.toString();
+      } catch (e) { /* usa token puro */ }
+    }
+    const pairValue = pairUrl || token;
+    $('admPairLink').value = pairValue;
+    $('admPairBox').classList.remove('hidden');
+    if (pairUrl) {
+      share.renderQr($('admPairQr'), pairUrl);
+    } else {
+      $('admPairQr').innerHTML = '';
+      toast(t('admin.pairNeedUrl'), 'warn', 6000);
+    }
+  });
+
+  $('admCopyPairBtn').addEventListener('click', async () => {
+    const ok = await copyText($('admPairLink').value);
+    toast(t(ok ? 'toast.copied' : 'toast.copyFail'), ok ? 'success' : 'error');
+  });
 
   $('adminConnectBtn').addEventListener('click', async () => {
     if (!adminSession) return;
@@ -5243,7 +5606,7 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
       document.body.classList.add('viewer');
       loadImagePrefs();
       renderPlayerState('connecting');
-      await share.joinViewer({ roomId: found.roomId, password: found.password, nick: adminSession.nick || 'Admin' });
+      await share.joinViewer({ roomId: found.roomId, password: found.password, nick: adminSession.nick || $('nickInput').value.trim() || 'Admin' });
       openTab('admin');
     } catch (e) {
       renderPlayerState('idle');
@@ -5263,14 +5626,16 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
   $('admStopLiveBtn').addEventListener('click', () => sendAdminCmd('stopLive'));
 
   $('vGenerateBtn').addEventListener('click', async () => {
+    const nick = $('vNewNick').value.trim() || (adminSession && adminSession.nick) || $('nickInput').value.trim();
     const u = $('vNewUser').value.trim();
     const p = $('vNewPass').value;
-    if (!u || p.length < 6) { toast(t('admin.wrong'), 'error'); return; }
+    if (!u || p.length < 6) { toast(t('admin.passShort'), 'error'); return; }
     const vault = await RC.auth.createVault(u, p, {
-      nick: adminSession ? adminSession.nick : 'Admin',
+      nick,
       roomId: adminSession ? adminSession.roomId : undefined,
       hmacKey: adminSession ? adminSession.hmacKey : undefined
     });
+    store.set('adminVault', vault);
     const code = `/* Fenix Cam - cofre criptografado (AES-256-GCM + PBKDF2-SHA256) */\n(function (root) {\n  const RC = (root.RC = root.RC || {});\n  RC.VAULT = ${JSON.stringify(vault, null, 2)};\n})(typeof window !== 'undefined' ? window : globalThis);\n`;
     downloadBlob(new Blob([code], { type: 'application/javascript' }), 'vault.js');
     toast(t('admin.vaultSaved'), 'success', 6000);
@@ -5282,6 +5647,7 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
     syncStepsVisibility();
     $('goLiveBtn').textContent = t(share.active ? 'share.stopLive' : 'share.goLive');
     $('adminBtnText').textContent = t(adminSession ? 'admin.logged' : 'admin.login');
+    if ($('adminModal').classList.contains('open')) renderAdminModalTexts();
   });
 
   // Encerramento limpo
@@ -5378,6 +5744,26 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
   $('roomPassInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('roomPassBtn').click(); });
 
   // ---------- Inicializacao ----------
+  let importedVaultFromUrl = false;
+  const vaultParam = params.get('vault');
+  if (vaultParam) {
+    try {
+      const imported = RC.auth.decodeVaultToken(vaultParam);
+      store.set('adminVault', imported);
+      importedVaultFromUrl = true;
+      toast(t('admin.vaultImported'), 'success', 6000);
+    } catch (e) {
+      toast(t('admin.vaultInvalid'), 'error', 5000);
+    }
+    try {
+      const cleanUrl = new URL(location.href);
+      cleanUrl.searchParams.delete('vault');
+      history.replaceState({}, '', cleanUrl.toString());
+    } catch (e) { /* ignora */ }
+  }
+
+  renderProfileSelect();
+
   if (isViewer) {
     loadImagePrefs();
     openTab('chat');
@@ -5393,9 +5779,10 @@ body.obs .stage { border-radius: 0; box-shadow: none; aspect-ratio: auto; height
     loadImagePrefs();
     openTab(adminSession ? 'admin' : 'chat');
     renderPlayerState('error', { code: 'mixed' });
+    if (importedVaultFromUrl && !adminSession) openAdminModal('login');
   } else {
-    renderProfileSelect();
     startActiveProfile();
+    if (importedVaultFromUrl && !adminSession) openAdminModal('login');
   }
 })(window);
 

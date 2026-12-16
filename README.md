@@ -41,12 +41,12 @@ Você **não** precisa clonar este repositório nem instalar Node.js ou programa
 ### Anycubic Kobra (Modo LAN + Slicer)
 1. Na tela da impressora, ative o **Modo LAN** nas configurações de rede e anote o **IP** dela (ex.: `192.168.1.6`).
 2. Abra o **Anycubic Slicer / Anycubic Slicer Next** no computador e clique no botão de **Play da câmera** (isso liga o servidor de vídeo da impressora na porta `18088`).
-3. No **Fenix Cam**, clique em **⚙️ Configuração** (ou selecione no modal inicial), escolha o preset **Anycubic Kobra**, digite o IP e clique em **Salvar e Conectar**.
+3. No **Fenix Cam**, clique no botão **⚙️** na barra superior (ao lado do indicador *Conectado/Desconectado* e do seletor de impressoras) — ou preencha a janela que abre automaticamente no primeiro acesso — escolha o preset **Anycubic Kobra**, digite o IP e clique em **Salvar e Conectar**.
 4. *(Dica)* Depois que o vídeo aparecer no Fenix Cam, você pode até voltar a impressora para o Modo Cloud ou minimizar o slicer — enquanto o stream estiver ativo, ele continua funcionando.
 
 ### Creality K1 / Klipper / Mainsail / Fluidd / OctoPrint / ESP32-CAM
 1. Descubra o IP da impressora/Raspberry Pi na sua rede local.
-2. No **Fenix Cam**, abra **⚙️ Configuração**.
+2. No **Fenix Cam**, clique em **⚙️** no topo da tela.
 3. Em **Modelo / Preset**, selecione a opção correspondente (**Creality K1 / V3**, **Klipper / Mainsail**, **OctoPrint** ou **ESP32-CAM**) — o caminho e o formato `MJPEG` são preenchidos automaticamente.
 4. Digite apenas o **IP** em *IP ou Domínio* e clique em **Testar conexão** → **Salvar e Conectar**.
 
@@ -93,11 +93,18 @@ Você pode enviar um link para amigos ou grupos assistirem à impressão em temp
 
 ## 📱 Passo 5 — Modo Admin Remoto (PC + Celular, sem Banco de Dados)
 
-Quer controlar sua transmissão pelo celular quando estiver longe do PC?
-- No repositório do GitHub existe um cofre criptografado em [`js/vault.js`](js/vault.js) usando **PBKDF2-SHA256 (310.000 iterações) + AES-256-GCM** — ninguém que olhar seu GitHub consegue descobrir seu e-mail ou senha.
-- **No PC Host:** antes de clicar em *Transmitir ao Vivo*, faça login clicando em **🔑 Admin** no topo. Ao iniciar a live, ela publica um *beacon* criptografado invisível para outros usuários.
-- **No Celular:** abra o site em HTTPS, clique em **🔑 Admin**, faça login com sua conta e clique em **📡 Conectar à minha câmera** na aba **🛡️ Admin**. Você entra direto na sala e ganha botões de **controle remoto assinados via HMAC-SHA256** (Play/Pause, Reconectar, Parar live, moderação).
-- **Quer usar sua própria senha Admin?** Na aba **🛡️ Admin → Gerar novo cofre**, digite seu usuário e senha novos para baixar um `vault.js` exclusivo e substitua no seu fork/deploy.
+Quer controlar sua transmissão pelo celular quando estiver longe do PC — sem depender de servidor nem conta pré-cadastrada?
+1. **Crie sua própria conta no PC Host:**
+   - Clique em **🔑 Admin** no topo. Como não há nenhuma conta pré-configurada no aplicativo, ele abre a tela **Criar conta Admin**.
+   - Preencha seu **nome/apelido**, **usuário ou e-mail** e **senha**. O aplicativo cria seu cofre criptografado com **PBKDF2-SHA256 (310.000 iterações) + AES-256-GCM** e salva apenas no navegador do seu PC.
+   - Sempre que você clicar em **Transmitir ao Vivo** estando logado como Admin, sua live publica um *beacon* criptografado invisível para os espectadores comuns.
+2. **Pareie seu Celular em 10 segundos (QR Code ou Link):**
+   - Na aba **🛡️ Admin** no PC, clique em **📱 Parear celular (QR / Link)**.
+   - Escaneie o QR Code com o celular (ou cole o link/código em **Importar cofre de outro aparelho** dentro do login Admin).
+   - O link transporta **apenas o cofre criptografado** — ninguém consegue acessá-lo sem digitar o seu usuário e senha.
+3. **Controle à distância pelo Celular:**
+   - Depois de desbloquear no celular (em HTTPS), clique em **📡 Conectar à minha câmera** na aba **🛡️ Admin** para entrar direto na sala privada e controlar **Play/Pause, Reconectar, Parar câmera, Chat e Expulsão** com comandos assinados via **HMAC-SHA256**.
+- *(Opcional para desenvolvedores)* Se você fez fork do projeto e quiser embutir o seu próprio cofre no deploy do GitHub, use **Exportar `vault.js`** na aba Admin e substitua o [`js/vault.js`](js/vault.js).
 
 ---
 

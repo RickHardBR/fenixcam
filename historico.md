@@ -1,5 +1,22 @@
 # Histórico de Alterações — Remote Cam
 
+## 2026-12-16 — Conta Admin própria com pareamento QR/Link, botão ⚙️ no topo e remoção de dados chumbados
+
+### Resumo do que foi feito
+- **Botão ⚙️ no cabeçalho (`index.html`, `tests/core.test.mjs`):** movido o botão `configBtn` da barra inferior do player para o topo (`.header-actions`), posicionado exatamente entre o indicador Conectado/Desconectado (`connectionStatus`) e o seletor de impressoras (`profileSelect`).
+- **Remoção total de credenciais e apelidos chumbados (`js/vault.js`, `js/auth.js`, `js/app.js`):** zerado `RC.VAULT = null` em `js/vault.js`, removida qualquer fallback padrão de apelido (`'Admin'`/`'Host'`) e garantido que o campo IP em novo perfil inicia em branco (`host: ''`), ocultando o seletor de perfis quando ainda não houver impressoras cadastradas.
+- **Cadastro local de Admin + Pareamento PC ↔ Celular (`js/auth.js`, `index.html`, `js/app.js`, `js/i18n.js`):**
+  - Ao clicar em **🔑 Admin** sem cofre salvo, abre o fluxo de **Criar conta Admin** (nome/apelido + usuário + senha + confirmação), salvando o cofre criptografado em `localStorage` (`rc.adminVault`).
+  - Adicionados `encodeVaultToken` / `decodeVaultToken` em `js/auth.js` e UI de pareamento (**📱 Parear celular (QR / Link)** + importação manual ou automática via `?vault=...` com limpeza imediata da URL) em todos os 10 idiomas.
+  - Exigido apelido digitado (`>= 2` caracteres) também no Host ao iniciar **Transmitir ao Vivo**.
+- **Documentação, build e testes (`README.md`, `FenixCam.html`, `tests/core.test.mjs`):** `README.md` atualizado com instruções do botão ⚙️ no topo e criação/pareamento da conta Admin própria; recompilado `FenixCam.html` e adicionados testes validando ausência de credenciais/`"RickHard"` e posição do `configBtn`.
+- **Status dos testes/build:** `node scripts/build-standalone.mjs` gerou `FenixCam.html` (298.5 KB) sem erros; verificação `vm.Script` aprovada em todos os `js/*.js` e nos 10 scripts inline do `FenixCam.html`; `node --test tests/core.test.mjs` concluído com **13/13 testes aprovados** (`0` falhas).
+
+### Arquivos impactados
+- `index.html`, `js/vault.js`, `js/auth.js`, `js/i18n.js`, `js/app.js`, `README.md`, `FenixCam.html`, `tests/core.test.mjs`, `historico.md`
+
+---
+
 ## 2026-12-16 — Suporte a câmeras MJPEG (Creality/Klipper/OctoPrint), presets e tutorial completo
 
 ### Resumo do que foi feito

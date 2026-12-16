@@ -76,7 +76,7 @@
   player.on('log', addLog);
 
   // ---------- Perfis de impressora + migracao do formato legado ----------
-  const DEFAULT_PROFILE = { id: 'default', name: 'Anycubic LAN', protocol: 'http', host: '192.168.1.6', path: '18088/flv', format: 'auto' };
+  const DEFAULT_PROFILE = { id: 'default', name: '', protocol: 'http', host: '', path: '18088/flv', format: 'auto' };
   const PRESETS = {
     anycubic: { name: 'Anycubic Kobra', protocol: 'http', path: '18088/flv', format: 'flv' },
     creality: { name: 'Creality K1 / V3', protocol: 'http', path: '8080/?action=stream', format: 'mjpeg' },
@@ -115,13 +115,14 @@
   function renderProfileSelect() {
     const sel = $('profileSelect');
     sel.innerHTML = '';
+    sel.classList.toggle('hidden', !profiles.length);
     profiles.forEach((p) => {
       const opt = document.createElement('option');
       opt.value = p.id;
       opt.textContent = p.name || p.host;
       sel.appendChild(opt);
     });
-    if (activeProfileId) sel.value = activeProfileId;
+    if (activeProfileId && profiles.length) sel.value = activeProfileId;
   }
 
   function startActiveProfile() {
@@ -817,6 +818,17 @@
 
   $('goLiveBtn').addEventListener('click', async () => {
     if (share.active) { await share.stop(); return; }
+    const hostNick = $('nickInput').value.trim() || (adminSession && adminSession.nick ? adminSession.nick.trim() : '');
+    if (hostNick.length < 2) {
+      openTab('chat');
+      $('nickInput').setAttribute('aria-invalid', 'true');
+      $('nickInput').focus();
+      toast(t('chat.needNick'), 'warn');
+      return;
+    }
+    $('nickInput').value = hostNick;
+    store.set('nick', hostNick);
+    updateChatNickPill(hostNick);
     $('goLiveBtn').disabled = true;
     try {
       await share.startHost({
@@ -824,7 +836,7 @@
         password: $('sharePassword').value,
         maxUsers: Number($('shareMax').value) || 8,
         processed: $('shareProcessed').checked,
-        nick: $('nickInput').value.trim() || (adminSession ? adminSession.nick : 'Host'),
+        nick: hostNick,
         meta: getBroadcastMeta(),
         adminBeacon: adminSession ? { roomId: adminSession.roomId, hmacKey: adminSession.hmacKey } : null,
         turnUrl: $('turnUrl').value.trim(),
@@ -979,12 +991,12 @@
 
   $('cfgNewBtn').addEventListener('click', () => openConfigModal(true));
   $('cfgDefaultBtn').addEventListener('click', () => {
+    const p = PRESETS.anycubic;
     $('cfgPreset').value = 'anycubic';
-    $('cfgName').value = DEFAULT_PROFILE.name;
-    $('cfgProtocol').value = DEFAULT_PROFILE.protocol;
-    $('cfgHost').value = DEFAULT_PROFILE.host;
-    $('cfgPath').value = DEFAULT_PROFILE.path;
-    $('cfgFormat').value = DEFAULT_PROFILE.format;
+    $('cfgName').value = p.name;
+    $('cfgProtocol').value = p.protocol;
+    $('cfgPath').value = p.path;
+    $('cfgFormat').value = p.format;
     updateCfgPreview();
   });
   $('cfgDeleteBtn').addEventListener('click', () => {
@@ -1027,9 +1039,54 @@
     else if (e.key === '?') $('shortcutsModal').classList.add('open');
   });
 
-  // ---------- Admin (Cofre AES-GCM + Comandos remotos HMAC) ----------
+  // ---------- Admin (Cofre local AES-GCM + Pareamento + Comandos remotos HMAC) ----------
   let adminSession = null;
+  let adminModalMode = 'login'; // 'setup' | 'login'
   let remoteAllowChat = true;
+
+  function isValidVault(v) {
+    return !!(v && typeof v.salt === 'string' && v.salt && typeof v.iv === 'string' && v.iv && typeof v.data === 'string' && v.data);
+  }
+
+  function getActiveVault() {
+    const local = store.get('adminVault', null);
+    if (isValidVault(local)) return local;
+    if (isValidVault(RC.VAULT)) return RC.VAULT;
+    return null;
+  }
+
+  function renderAdminModalTexts() {
+    const isSetup = adminModalMode === 'setup';
+    $('adminModalTitle').textContent = t(isSetup ? 'admin.createTitle' : 'admin.title');
+    $('adminModalSub').textContent = t(isSetup ? 'admin.createSubtitle' : 'admin.subtitle');
+    $('admNickField').classList.toggle('hidden', !isSetup);
+    $('admPassConfirmField').classList.toggle('hidden', !isSetup);
+    $('admPass').setAttribute('autocomplete', isSetup ? 'new-password' : 'current-password');
+    $('admLoginBtn').textContent = t(isSetup ? 'admin.createBtn' : 'admin.enter');
+    const hasVault = !!getActiveVault();
+    $('admSwitchModeBtn').classList.toggle('hidden', isSetup && !hasVault);
+    $('admSwitchModeBtn').textContent = t(isSetup ? 'admin.switchToLogin' : 'admin.switchToCreate');
+  }
+
+  function openAdminModal(forceMode) {
+    const hasVault = !!getActiveVault();
+    adminModalMode = forceMode || (hasVault ? 'login' : 'setup');
+    $('admError').classList.add('hidden');
+    $('admPass').value = '';
+    $('admPassConfirm').value = '';
+    if (adminModalMode === 'setup' && !$('admNick').value.trim()) {
+      $('admNick').value = $('nickInput').value.trim() || store.get('nick', '');
+    }
+    $('admImportDetails').open = false;
+    $('admImportInput').value = '';
+    renderAdminModalTexts();
+    $('adminModal').classList.add('open');
+    if (adminModalMode === 'setup') {
+      ($('admNick').value.trim() ? $('admUser') : $('admNick')).focus();
+    } else {
+      ($('admUser').value.trim() ? $('admPass') : $('admUser')).focus();
+    }
+  }
 
   function applyAdminSession(session) {
     adminSession = session || null;
@@ -1039,8 +1096,13 @@
     share.setAuthKey(session ? session.hmacKey : '');
     if (session) {
       try { sessionStorage.setItem('rc.adminSession', JSON.stringify(session)); } catch (e) { /* ignora */ }
-      if (!$('nickInput').value.trim()) $('nickInput').value = session.nick || 'Admin';
+      if (session.nick && !$('nickInput').value.trim()) {
+        $('nickInput').value = session.nick;
+        store.set('nick', session.nick);
+        updateChatNickPill(session.nick);
+      }
     } else {
+      $('admPairBox').classList.add('hidden');
       try { sessionStorage.removeItem('rc.adminSession'); } catch (e) { /* ignora */ }
       if (activeTab === 'admin') openTab('chat');
     }
@@ -1082,19 +1144,55 @@
 
   $('adminBtn').addEventListener('click', () => {
     if (adminSession) { openTab('admin'); return; }
+    openAdminModal();
+  });
+
+  $('admSwitchModeBtn').addEventListener('click', () => {
     $('admError').classList.add('hidden');
-    $('admPass').value = '';
-    $('adminModal').classList.add('open');
-    $('admUser').focus();
+    adminModalMode = adminModalMode === 'setup' ? 'login' : 'setup';
+    renderAdminModalTexts();
   });
 
   $('admLoginBtn').addEventListener('click', async () => {
     const u = $('admUser').value.trim();
     const p = $('admPass').value;
     const err = $('admError');
+    err.classList.add('hidden');
+
+    if (adminModalMode === 'setup') {
+      const nick = $('admNick').value.trim();
+      const p2 = $('admPassConfirm').value;
+      if (nick.length < 2) { err.textContent = t('chat.needNick'); err.classList.remove('hidden'); $('admNick').focus(); return; }
+      if (!u) { err.textContent = t('admin.needUser'); err.classList.remove('hidden'); $('admUser').focus(); return; }
+      if (p.length < 6) { err.textContent = t('admin.passShort'); err.classList.remove('hidden'); $('admPass').focus(); return; }
+      if (p !== p2) { err.textContent = t('admin.passMismatch'); err.classList.remove('hidden'); $('admPassConfirm').focus(); return; }
+      $('admLoginBtn').disabled = true;
+      try {
+        const vault = await RC.auth.createVault(u, p, { nick });
+        store.set('adminVault', vault);
+        const session = await RC.auth.unlockVault(vault, u, p);
+        applyAdminSession(session);
+        closeModals();
+        openTab('admin');
+        toast(t('admin.created'), 'success');
+      } catch (e) {
+        err.textContent = e.message;
+        err.classList.remove('hidden');
+      } finally {
+        $('admLoginBtn').disabled = false;
+      }
+      return;
+    }
+
+    const vault = getActiveVault();
+    if (!vault) {
+      adminModalMode = 'setup';
+      renderAdminModalTexts();
+      return;
+    }
     $('admLoginBtn').disabled = true;
     try {
-      const session = await RC.auth.unlockVault(RC.VAULT, u, p);
+      const session = await RC.auth.unlockVault(vault, u, p);
       applyAdminSession(session);
       closeModals();
       openTab('admin');
@@ -1106,8 +1204,72 @@
       $('admLoginBtn').disabled = false;
     }
   });
-  $('admPass').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('admLoginBtn').click(); });
+  $('admPass').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      if (adminModalMode === 'setup') $('admPassConfirm').focus();
+      else $('admLoginBtn').click();
+    }
+  });
+  $('admPassConfirm').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') $('admLoginBtn').click();
+  });
+
+  $('admImportBtn').addEventListener('click', () => {
+    const raw = $('admImportInput').value.trim();
+    const err = $('admError');
+    try {
+      const vault = RC.auth.decodeVaultToken(raw);
+      store.set('adminVault', vault);
+      $('admImportInput').value = '';
+      $('admImportDetails').open = false;
+      err.classList.add('hidden');
+      adminModalMode = 'login';
+      renderAdminModalTexts();
+      toast(t('admin.vaultImported'), 'success', 5000);
+      $('admUser').focus();
+    } catch (e) {
+      err.textContent = t('admin.vaultInvalid');
+      err.classList.remove('hidden');
+    }
+  });
+
   $('adminLogoutBtn').addEventListener('click', () => applyAdminSession(null));
+
+  $('admForgetBtn').addEventListener('click', () => {
+    store.remove('adminVault');
+    applyAdminSession(null);
+    toast(t('admin.forgotten'), 'info');
+  });
+
+  $('admPairBtn').addEventListener('click', () => {
+    const vault = getActiveVault();
+    if (!vault) return;
+    const token = RC.auth.encodeVaultToken(vault);
+    const rawBase = $('shareViewerUrl').value.trim();
+    let pairUrl = '';
+    if (rawBase || location.protocol !== 'file:') {
+      const candidate = rawBase ? (/^https?:\/\//i.test(rawBase) ? rawBase : `https://${rawBase}`) : (location.origin + location.pathname);
+      try {
+        const u = new URL(candidate, location.href);
+        u.searchParams.set('vault', token);
+        pairUrl = u.toString();
+      } catch (e) { /* usa token puro */ }
+    }
+    const pairValue = pairUrl || token;
+    $('admPairLink').value = pairValue;
+    $('admPairBox').classList.remove('hidden');
+    if (pairUrl) {
+      share.renderQr($('admPairQr'), pairUrl);
+    } else {
+      $('admPairQr').innerHTML = '';
+      toast(t('admin.pairNeedUrl'), 'warn', 6000);
+    }
+  });
+
+  $('admCopyPairBtn').addEventListener('click', async () => {
+    const ok = await copyText($('admPairLink').value);
+    toast(t(ok ? 'toast.copied' : 'toast.copyFail'), ok ? 'success' : 'error');
+  });
 
   $('adminConnectBtn').addEventListener('click', async () => {
     if (!adminSession) return;
@@ -1120,7 +1282,7 @@
       document.body.classList.add('viewer');
       loadImagePrefs();
       renderPlayerState('connecting');
-      await share.joinViewer({ roomId: found.roomId, password: found.password, nick: adminSession.nick || 'Admin' });
+      await share.joinViewer({ roomId: found.roomId, password: found.password, nick: adminSession.nick || $('nickInput').value.trim() || 'Admin' });
       openTab('admin');
     } catch (e) {
       renderPlayerState('idle');
@@ -1140,14 +1302,16 @@
   $('admStopLiveBtn').addEventListener('click', () => sendAdminCmd('stopLive'));
 
   $('vGenerateBtn').addEventListener('click', async () => {
+    const nick = $('vNewNick').value.trim() || (adminSession && adminSession.nick) || $('nickInput').value.trim();
     const u = $('vNewUser').value.trim();
     const p = $('vNewPass').value;
-    if (!u || p.length < 6) { toast(t('admin.wrong'), 'error'); return; }
+    if (!u || p.length < 6) { toast(t('admin.passShort'), 'error'); return; }
     const vault = await RC.auth.createVault(u, p, {
-      nick: adminSession ? adminSession.nick : 'Admin',
+      nick,
       roomId: adminSession ? adminSession.roomId : undefined,
       hmacKey: adminSession ? adminSession.hmacKey : undefined
     });
+    store.set('adminVault', vault);
     const code = `/* Fenix Cam - cofre criptografado (AES-256-GCM + PBKDF2-SHA256) */\n(function (root) {\n  const RC = (root.RC = root.RC || {});\n  RC.VAULT = ${JSON.stringify(vault, null, 2)};\n})(typeof window !== 'undefined' ? window : globalThis);\n`;
     downloadBlob(new Blob([code], { type: 'application/javascript' }), 'vault.js');
     toast(t('admin.vaultSaved'), 'success', 6000);
@@ -1159,6 +1323,7 @@
     syncStepsVisibility();
     $('goLiveBtn').textContent = t(share.active ? 'share.stopLive' : 'share.goLive');
     $('adminBtnText').textContent = t(adminSession ? 'admin.logged' : 'admin.login');
+    if ($('adminModal').classList.contains('open')) renderAdminModalTexts();
   });
 
   // Encerramento limpo
@@ -1255,6 +1420,26 @@
   $('roomPassInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('roomPassBtn').click(); });
 
   // ---------- Inicializacao ----------
+  let importedVaultFromUrl = false;
+  const vaultParam = params.get('vault');
+  if (vaultParam) {
+    try {
+      const imported = RC.auth.decodeVaultToken(vaultParam);
+      store.set('adminVault', imported);
+      importedVaultFromUrl = true;
+      toast(t('admin.vaultImported'), 'success', 6000);
+    } catch (e) {
+      toast(t('admin.vaultInvalid'), 'error', 5000);
+    }
+    try {
+      const cleanUrl = new URL(location.href);
+      cleanUrl.searchParams.delete('vault');
+      history.replaceState({}, '', cleanUrl.toString());
+    } catch (e) { /* ignora */ }
+  }
+
+  renderProfileSelect();
+
   if (isViewer) {
     loadImagePrefs();
     openTab('chat');
@@ -1270,8 +1455,9 @@
     loadImagePrefs();
     openTab(adminSession ? 'admin' : 'chat');
     renderPlayerState('error', { code: 'mixed' });
+    if (importedVaultFromUrl && !adminSession) openAdminModal('login');
   } else {
-    renderProfileSelect();
     startActiveProfile();
+    if (importedVaultFromUrl && !adminSession) openAdminModal('login');
   }
 })(window);
