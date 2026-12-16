@@ -1,5 +1,18 @@
 # Histórico de Alterações — Remote Cam
 
+## 2026-12-16 — Blindagem completa do modal de entrada do espectador
+
+### Resumo do que foi feito
+- **Validação e bloqueio (`js/app.js`, `js/i18n.js`):**
+  - Impedido fechar o modal de entrada com `Esc` ou clique fora enquanto o espectador não validar os dados.
+  - Exigido apelido válido (mín. 2 caracteres) e senha obrigatória quando protegida, exibindo mensagens de erro direto dentro do modal.
+  - Adicionado timeout de 12s ao tentar conectar na sala: se o stream não chegar (senha errada silenciosa ou sala inativa), desconecta e reabre o modal com aviso claro.
+
+### Arquivos impactados
+- `js/app.js`, `js/i18n.js`, `historico.md`
+
+---
+
 ## 2026-12-16 — Exibir sempre Nome + Senha juntos na entrada da sala
 
 ### Resumo do que foi feito

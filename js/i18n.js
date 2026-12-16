@@ -215,6 +215,8 @@
       'toast.invalidPort': 'Porta ou caminho inválido.',
       'toast.wrongPass': 'Não foi possível entrar: senha incorreta ou sala indisponível.',
       'toast.roomFull': 'A sala atingiu o limite máximo de espectadores.',
+      'toast.needPass': 'Informe a senha da sala.',
+      'toast.roomTimeout': 'Não foi possível conectar: verifique a senha ou se a transmissão está ativa.',
       'toast.safariHost': 'Seu navegador não suporta video.captureStream() para transmitir. Use Chrome, Edge ou Firefox como Host.'
     },
 
@@ -416,6 +418,8 @@
       'toast.invalidPort': 'Invalid port or path.',
       'toast.wrongPass': 'Could not join: wrong password or room unavailable.',
       'toast.roomFull': 'Room has reached the maximum number of viewers.',
+      'toast.needPass': 'Please enter the room password.',
+      'toast.roomTimeout': 'Could not connect: check the password or if the broadcast is live.',
       'toast.safariHost': 'Your browser lacks video.captureStream() to broadcast. Use Chrome, Edge or Firefox as Host.'
     },
 
@@ -490,7 +494,7 @@
       'toast.tlStart': 'Timelapse iniciado ({s}s)', 'toast.tlStop': 'Timelapse listo ({n} cuadros)!',
       'toast.testOk': '¡Servidor accesible!', 'toast.testFail': 'No se pudo conectar.',
       'toast.invalidHost': 'IP o dominio inválido.', 'toast.invalidPort': 'Puerto o ruta inválida.',
-      'toast.wrongPass': 'Contraseña incorrecta o sala no disponible.', 'toast.roomFull': 'Sala llena.',
+      'toast.wrongPass': 'Contraseña incorrecta o sala no disponible.', 'toast.roomFull': 'Sala llena.', 'toast.needPass': 'Ingresa la contraseña de la sala.', 'toast.roomTimeout': 'No se pudo conectar: verifica la contraseña o si el directo está activo.',
       'toast.safariHost': 'Este navegador no soporta captureStream(). Usa Chrome, Edge o Firefox.'
     },
 
@@ -565,7 +569,7 @@
       'toast.tlStart': 'Timelapse démarré ({s}s)', 'toast.tlStop': 'Timelapse prêt ({n} images) !',
       'toast.testOk': 'Serveur accessible !', 'toast.testFail': 'Adresse inaccessible.',
       'toast.invalidHost': 'IP ou domaine invalide.', 'toast.invalidPort': 'Port/chemin invalide.',
-      'toast.wrongPass': 'Mot de passe incorrect.', 'toast.roomFull': 'Salon plein.',
+      'toast.wrongPass': 'Mot de passe incorrect.', 'toast.roomFull': 'Salon plein.', 'toast.needPass': 'Entrez le mot de passe du salon.', 'toast.roomTimeout': 'Connexion impossible : vérifiez le mot de passe ou le direct.',
       'toast.safariHost': 'captureStream() non supporté sur ce navigateur.'
     },
 
@@ -640,7 +644,7 @@
       'toast.tlStart': 'Zeitraffer gestartet ({s}s)', 'toast.tlStop': 'Zeitraffer fertig ({n} Bilder)!',
       'toast.testOk': 'Server erreichbar!', 'toast.testFail': 'Nicht erreichbar.',
       'toast.invalidHost': 'Ungültige IP/Domain.', 'toast.invalidPort': 'Ungültiger Port/Pfad.',
-      'toast.wrongPass': 'Falsches Passwort.', 'toast.roomFull': 'Raum ist voll.',
+      'toast.wrongPass': 'Falsches Passwort.', 'toast.roomFull': 'Raum ist voll.', 'toast.needPass': 'Bitte Raumpasswort eingeben.', 'toast.roomTimeout': 'Verbindung fehlgeschlagen: Passwort oder Stream prüfen.',
       'toast.safariHost': 'Browser unterstützt kein captureStream().'
     },
 
@@ -715,7 +719,7 @@
       'toast.tlStart': 'Timelapse avviato ({s}s)', 'toast.tlStop': 'Timelapse pronto ({n} frame)!',
       'toast.testOk': 'Server raggiungibile!', 'toast.testFail': 'Indirizzo non raggiungibile.',
       'toast.invalidHost': 'IP o dominio non valido.', 'toast.invalidPort': 'Porta/percorso non valido.',
-      'toast.wrongPass': 'Password errata.', 'toast.roomFull': 'Stanza piena.',
+      'toast.wrongPass': 'Password errata.', 'toast.roomFull': 'Stanza piena.', 'toast.needPass': 'Inserisci la password della stanza.', 'toast.roomTimeout': 'Impossibile connettersi: verifica password o diretta.',
       'toast.safariHost': 'Browser senza captureStream().'
     },
 
@@ -790,7 +794,7 @@
       'toast.tlStart': 'Таймлапс запущен ({s}с)', 'toast.tlStop': 'Таймлапс готов ({n} кадров)!',
       'toast.testOk': 'Сервер отвечает!', 'toast.testFail': 'Нет ответа.',
       'toast.invalidHost': 'Неверный IP/домен.', 'toast.invalidPort': 'Неверный порт/путь.',
-      'toast.wrongPass': 'Неверный пароль.', 'toast.roomFull': 'Комната заполнена.',
+      'toast.wrongPass': 'Неверный пароль.', 'toast.roomFull': 'Комната заполнена.', 'toast.needPass': 'Введите пароль комнаты.', 'toast.roomTimeout': 'Не удалось подключиться: проверьте пароль или эфир.',
       'toast.safariHost': 'Браузер не поддерживает captureStream().'
     },
 
@@ -865,7 +869,7 @@
       'toast.tlStart': 'タイムラプス開始 ({s}秒)', 'toast.tlStop': 'タイムラプス完了 ({n}枚)！',
       'toast.testOk': '接続可能です！', 'toast.testFail': '接続できませんでした。',
       'toast.invalidHost': '有効なIP/ドメインを入力してください。', 'toast.invalidPort': 'ポート/パスが無効です。',
-      'toast.wrongPass': 'パスワードが違います。', 'toast.roomFull': '満員です。',
+      'toast.wrongPass': 'パスワードが違います。', 'toast.roomFull': '満員です。', 'toast.needPass': 'パスワードを入力してください。', 'toast.roomTimeout': '接続できません：パスワードまたは配信を確認してください。',
       'toast.safariHost': 'このブラウザはcaptureStream()非対応です。'
     },
 
@@ -940,7 +944,7 @@
       'toast.tlStart': '延时摄影已开始 ({s}秒)', 'toast.tlStop': '延时摄影已生成 ({n} 帧)！',
       'toast.testOk': '服务器有响应！', 'toast.testFail': '无法连接该地址。',
       'toast.invalidHost': '请输入有效的 IP 或域名。', 'toast.invalidPort': '端口或路径无效。',
-      'toast.wrongPass': '密码错误或房间不可用。', 'toast.roomFull': '房间人数已满。',
+      'toast.wrongPass': '密码错误或房间不可用。', 'toast.roomFull': '房间人数已满。', 'toast.needPass': '请输入房间密码。', 'toast.roomTimeout': '无法连接：请检查密码或直播是否开启。',
       'toast.safariHost': '此浏览器不支持 captureStream() 推流。'
     },
 
@@ -1015,7 +1019,7 @@
       'toast.tlStart': '타임랩스 시작 ({s}초)', 'toast.tlStop': '타임랩스 완료 ({n}프레임)!',
       'toast.testOk': '서버 응답 확인!', 'toast.testFail': '연결할 수 없습니다.',
       'toast.invalidHost': '유효한 IP/도메인을 입력하세요.', 'toast.invalidPort': '잘못된 포트/경로.',
-      'toast.wrongPass': '비밀번호 오류 또는 방 없음.', 'toast.roomFull': '방이 가득 찼습니다.',
+      'toast.wrongPass': '비밀번호 오류 또는 방 없음.', 'toast.roomFull': '방이 가득 찼습니다.', 'toast.needPass': '방 비밀번호를 입력하세요.', 'toast.roomTimeout': '연결할 수 없습니다: 비밀번호 또는 방송 상태를 확인하세요.',
       'toast.safariHost': '이 브라우저는 captureStream()을 지원하지 않습니다.'
     }
   };

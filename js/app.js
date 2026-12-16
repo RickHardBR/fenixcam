@@ -836,8 +836,11 @@
     $('cfgHost').focus();
   }
 
-  function closeModals() {
-    document.querySelectorAll('.modal.open').forEach((m) => m.classList.remove('open'));
+  function closeModals(force = false) {
+    document.querySelectorAll('.modal.open').forEach((m) => {
+      if (!force && m.id === 'roomPassModal') return; // espectador precisa validar entrada
+      m.classList.remove('open');
+    });
   }
 
   function validateCfgForm() {
@@ -921,8 +924,10 @@
   // Modais gerais e tema
   $('themeBtn').addEventListener('click', () => applyTheme(theme === 'dark' ? 'light' : 'dark'));
   $('shortcutsBtn').addEventListener('click', () => $('shortcutsModal').classList.add('open'));
-  document.querySelectorAll('[data-close-modal]').forEach((b) => b.addEventListener('click', closeModals));
-  document.querySelectorAll('.modal').forEach((m) => m.addEventListener('click', (e) => { if (e.target === m) closeModals(); }));
+  document.querySelectorAll('[data-close-modal]').forEach((b) => b.addEventListener('click', () => closeModals()));
+  document.querySelectorAll('.modal').forEach((m) => m.addEventListener('click', (e) => {
+    if (e.target === m && m.id !== 'roomPassModal') closeModals();
+  }));
 
   // ---------- Atalhos de teclado ----------
   document.addEventListener('keydown', (e) => {
@@ -1074,16 +1079,24 @@
 
   // ---------- Modal de entrada da sala (espectador: apelido + senha opcional) ----------
   let roomRequiresPw = params.get('pw') === '1';
+  let viewerJoinTimer = null;
 
-  function openRoomPassModal(showErr, requirePw = roomRequiresPw) {
+  function showRoomError(msg) {
+    $('roomPassError').textContent = msg;
+    $('roomPassError').classList.remove('hidden');
+  }
+
+  function openRoomPassModal(showErrMsg, requirePw = roomRequiresPw) {
+    clearTimeout(viewerJoinTimer);
     roomRequiresPw = !!requirePw;
     $('roomPassTitle').textContent = t(roomRequiresPw ? 'share.passPromptTitle' : 'share.joinTitle');
     $('roomJoinDesc').textContent = t(roomRequiresPw ? 'share.passPromptDesc' : 'share.joinDesc');
     $('roomPassField').classList.remove('hidden');
-    $('roomPassError').textContent = t('toast.wrongPass');
-    $('roomPassError').classList.toggle('hidden', !showErr);
+    if (showErrMsg) showRoomError(typeof showErrMsg === 'string' ? showErrMsg : t('toast.wrongPass'));
+    else $('roomPassError').classList.add('hidden');
     $('roomNickInput').value = $('nickInput').value.trim() || store.get('nick', '');
     $('roomPassInput').value = '';
+    $('roomPassBtn').disabled = false;
     $('roomPassModal').classList.add('open');
     ($('roomNickInput').value ? $('roomPassInput') : $('roomNickInput')).focus();
   }
@@ -1095,17 +1108,32 @@
       store.set('nick', cleanNick);
       updateChatNickPill(cleanNick);
     }
+    clearTimeout(viewerJoinTimer);
     renderPlayerState('connecting');
+    // Se nao receber stream em 12s (sala inexistente ou senha errada silenciosa), reabre o modal
+    viewerJoinTimer = setTimeout(() => {
+      if (isViewer && !isObs && player.state !== 'playing') {
+        share.stop();
+        renderPlayerState('idle');
+        openRoomPassModal(t('toast.roomTimeout'), roomRequiresPw);
+      }
+    }, 12000);
     share.joinViewer({ roomId: roomParam, password: password || undefined, nick: cleanNick || 'Viewer' })
-      .catch((e) => toast(e.message, 'error'));
+      .catch((e) => {
+        clearTimeout(viewerJoinTimer);
+        if (isViewer && !isObs) openRoomPassModal(e.message, roomRequiresPw);
+        else toast(e.message, 'error');
+      });
   }
+
+  share.on('stream', () => clearTimeout(viewerJoinTimer));
 
   $('roomPassBtn').addEventListener('click', () => {
     const nick = $('roomNickInput').value.trim();
-    if (!nick) {
+    if (nick.length < 2) {
       $('roomNickInput').setAttribute('aria-invalid', 'true');
       $('roomNickInput').focus();
-      toast(t('chat.needNick'), 'warn');
+      showRoomError(t('chat.needNick'));
       return;
     }
     $('roomNickInput').removeAttribute('aria-invalid');
@@ -1113,11 +1141,21 @@
     if (roomRequiresPw && !pw) {
       $('roomPassInput').setAttribute('aria-invalid', 'true');
       $('roomPassInput').focus();
+      showRoomError(t('toast.needPass'));
       return;
     }
     $('roomPassInput').removeAttribute('aria-invalid');
-    closeModals();
+    $('roomPassBtn').disabled = true;
+    closeModals(true);
     joinAsViewer(pw || undefined, nick);
+  });
+  $('roomNickInput').addEventListener('input', () => {
+    $('roomNickInput').removeAttribute('aria-invalid');
+    $('roomPassError').classList.add('hidden');
+  });
+  $('roomPassInput').addEventListener('input', () => {
+    $('roomPassInput').removeAttribute('aria-invalid');
+    $('roomPassError').classList.add('hidden');
   });
   $('roomNickInput').addEventListener('keydown', (e) => {
     if (e.key === 'Enter') $('roomPassInput').focus();
