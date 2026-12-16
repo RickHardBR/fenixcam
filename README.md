@@ -26,7 +26,7 @@ O Fenix Cam já vem com **presets prontos** no menu de configuração (**⚙️*
 Você **não** precisa clonar este repositório nem instalar Node.js ou programas no seu PC:
 
 1. **Baixe apenas o arquivo portátil [`FenixCam.html`](FenixCam.html):**
-   - Se alguém te enviou o link do site hospedado (ex.: Vercel / GitHub Pages), clique no botão **⬇ App Local** no topo da página; **ou**
+   - Abra **[fenixcam.vercel.app](https://fenixcam.vercel.app/)** e clique no botão **⬇ App Local** no topo da página; **ou**
    - Aqui no GitHub, clique no arquivo `FenixCam.html` e depois no botão **Download raw file** (ícone de seta para baixo).
 2. Dê **dois cliques** no `FenixCam.html` salvo no seu computador para abri-lo no Chrome, Edge ou Firefox (o endereço aparecerá como `file:///...`).
 3. Pronto! O arquivo único é **100% autossuficiente** (funciona offline na sua rede local) e serve para Windows, macOS e Linux sem avisos de SmartScreen/antivírus.
@@ -74,7 +74,7 @@ Enquanto assiste à câmera no Modo Host, explore as ferramentas:
 Você pode enviar um link para amigos ou grupos assistirem à impressão em tempo real — **de graça e sem servidor próprio** (via **WebRTC P2P + Trystero**):
 
 1. No seu PC (com a câmera já passando no `FenixCam.html`), abra a aba **📡 Transmitir**.
-2. Como você abriu o arquivo localmente (`file://`), preencha o campo **URL pública do visor** com o endereço HTTPS onde o Fenix Cam está hospedado (ex.: `https://fenixcam.vercel.app/` ou seu GitHub Pages). *(Esse campo fica salvo para as próximas lives!)*
+2. O campo **URL pública do visor** já vem pré-configurado automaticamente com **`https://fenixcam.vercel.app/`** para gerar links que qualquer amigo ou celular consiga abrir — sem precisar criar conta ou hospedar site próprio! *(Se preferir, você pode editar o campo para usar seu próprio domínio.)*
 3. Configure:
    - **Senha da sala** (opcional, altamente recomendado se for só para amigos — criptografia ponta-a-ponta na sala).
    - **Limite de espectadores** (ex.: 5 a 10 pessoas para não sobrecarregar o seu upload).

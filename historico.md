@@ -1,5 +1,17 @@
 # Histórico de Alterações — Remote Cam
 
+## 2026-12-16 — URL pública HTTPS padrão (`https://fenixcam.vercel.app/`)
+
+### Resumo do que foi feito
+- **URL pública padrão (`index.html`, `js/app.js`):** definido `https://fenixcam.vercel.app/` como `DEFAULT_PUBLIC_VIEWER_URL` (mantendo o campo `#shareViewerUrl` editável) quando o app é aberto localmente via `file://` (`FenixCam.html`), permitindo gerar links e QR Codes de **Transmitir ao Vivo** e **Pareamento Admin (`?vault=...`)** instantaneamente sem que o usuário precise hospedar uma página própria.
+- **Documentação, build e testes (`README.md`, `FenixCam.html`, `tests/core.test.mjs`):** atualizado o tutorial com o link direto para baixar o `FenixCam.html` e explicação do padrão automático; recompilado `FenixCam.html` e adicionado assert no teste standalone.
+- **Status dos testes/build:** `node scripts/build-standalone.mjs` gerou `FenixCam.html` (298.4 KB) sem erros; verificação `vm.Script` aprovada em todos os `js/*.js` e nos 10 scripts inline do `FenixCam.html`; `node --test tests/core.test.mjs` concluído com **13/13 testes aprovados** (`0` falhas).
+
+### Arquivos impactados
+- `index.html`, `js/app.js`, `README.md`, `FenixCam.html`, `tests/core.test.mjs`, `historico.md`
+
+---
+
 ## 2026-12-16 — Conta Admin própria com pareamento QR/Link, botão ⚙️ no topo e remoção de dados chumbados
 
 ### Resumo do que foi feito

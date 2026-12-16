@@ -137,6 +137,7 @@ test('FenixCam.html standalone existe, esta limpo e posiciona engrenagem no head
   assert.ok(html.includes('RC.createPlayer'));
   assert.ok(html.includes('RC.createShare'));
   assert.ok(html.includes('RC.VAULT = null'));
+  assert.ok(html.includes('https://fenixcam.vercel.app/'));
   assert.equal(/rickhard/i.test(html), false);
   const idxStatus = html.indexOf('id="connectionStatus"');
   const idxConfig = html.indexOf('id="configBtn"');

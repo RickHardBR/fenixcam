@@ -632,10 +632,16 @@
   });
 
   // ---------- Compartilhamento P2P + Chat + Reacoes ----------
+  const DEFAULT_PUBLIC_VIEWER_URL = 'https://fenixcam.vercel.app/';
   const savedViewerUrl = store.get('viewerUrl', '');
-  $('shareViewerUrl').value = savedViewerUrl;
+  $('shareViewerUrl').value = savedViewerUrl || (location.protocol === 'file:' ? DEFAULT_PUBLIC_VIEWER_URL : '');
   $('shareViewerUrl').addEventListener('change', () => store.set('viewerUrl', $('shareViewerUrl').value.trim()));
-  if (location.protocol === 'file:') $('shareFileWarn').classList.remove('hidden');
+
+  function getPublicViewerBase() {
+    const raw = $('shareViewerUrl').value.trim();
+    if (raw) return /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+    return location.protocol === 'file:' ? DEFAULT_PUBLIC_VIEWER_URL : (location.origin + location.pathname);
+  }
 
   const savedNick = store.get('nick', '');
   $('nickInput').value = savedNick;
@@ -658,13 +664,12 @@
   });
 
   function buildShareLinks(roomId) {
-    const raw = $('shareViewerUrl').value.trim();
-    const candidate = raw ? (/^https?:\/\//i.test(raw) ? raw : `https://${raw}`) : (location.origin + location.pathname);
+    const candidate = getPublicViewerBase();
     let u;
     try {
       u = new URL(candidate, location.href);
     } catch (e) {
-      u = new URL(location.href);
+      u = new URL(DEFAULT_PUBLIC_VIEWER_URL);
     }
     u.searchParams.set('room', roomId);
     if ($('sharePassword').value) u.searchParams.set('pw', '1');
@@ -1245,16 +1250,12 @@
     const vault = getActiveVault();
     if (!vault) return;
     const token = RC.auth.encodeVaultToken(vault);
-    const rawBase = $('shareViewerUrl').value.trim();
     let pairUrl = '';
-    if (rawBase || location.protocol !== 'file:') {
-      const candidate = rawBase ? (/^https?:\/\//i.test(rawBase) ? rawBase : `https://${rawBase}`) : (location.origin + location.pathname);
-      try {
-        const u = new URL(candidate, location.href);
-        u.searchParams.set('vault', token);
-        pairUrl = u.toString();
-      } catch (e) { /* usa token puro */ }
-    }
+    try {
+      const u = new URL(getPublicViewerBase(), location.href);
+      u.searchParams.set('vault', token);
+      pairUrl = u.toString();
+    } catch (e) { /* usa token puro */ }
     const pairValue = pairUrl || token;
     $('admPairLink').value = pairValue;
     $('admPairBox').classList.remove('hidden');
