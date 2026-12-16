@@ -448,7 +448,9 @@
   function applyOverlays() {
     $('ovGrid').classList.toggle('hidden', !$('ovGridChk').checked);
     $('ovCross').classList.toggle('hidden', !$('ovCrossChk').checked);
-    $('ovClock').classList.toggle('hidden', !$('ovClockChk').checked);
+    const showClock = $('ovClockChk').checked;
+    $('ovClock').classList.toggle('hidden', !showClock);
+    if (showClock) $('ovClock').textContent = new Date().toLocaleTimeString();
     const wm = $('ovWatermarkInput').value.trim();
     const imgEl = $('ovWatermarkImg');
     const txtEl = $('ovWatermarkText');

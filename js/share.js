@@ -26,8 +26,10 @@
     let chatAction = null;
     let reactAction = null;
     let cmdAction = null;
+    let overlayAction = null;
     let roomMeta = null;
     let nickState = null;
+    let lastOverlay = null;
     let currentAllowChat = true;
     let currentSlowSec = 0;
     let lastSelfSent = 0;
@@ -62,7 +64,8 @@
       chatAction = r.makeAction('chat');
       reactAction = r.makeAction('react');
       cmdAction = r.makeAction('cmd');
-      roomMeta = r.makeState('meta', { allowChat: true, slowSec: 0 }, { maxBytes: 65536 });
+      overlayAction = r.makeAction('overlay');
+      roomMeta = r.makeState('meta', { allowChat: true, slowSec: 0 });
       nickState = r.makeUserState('nick', { name: sanitizeText(myNick || 'User', 24) || 'User' });
 
       r.getSelf().then((info) => {
@@ -83,6 +86,11 @@
         events.emit('system', { type: 'join', userId, name: getNick(userId) });
         if (isHost && activeStream) {
           r.addStream(activeStream, { target: userId, metadata: { type: 'camera' } }).catch(() => {});
+        }
+        if (isHost && lastOverlay && overlayAction) {
+          setTimeout(() => {
+            if (overlayAction) overlayAction.send(lastOverlay, { target: userId }).catch(() => {});
+          }, 400);
         }
       });
 
@@ -129,6 +137,10 @@
         if (ok) events.emit('command', { action: packet.action, args: packet.args || {}, userId: ctx.userId });
       });
 
+      overlayAction.onMessage((data) => {
+        if (!isHost && data) events.emit('meta', data);
+      });
+
       r.onPeerStream((remoteStream) => {
         events.emit('stream', remoteStream);
       });
@@ -154,7 +166,12 @@
       role = 'host';
       wireRoom(r, true, opts.nick || 'Host');
       await r.ready;
-      if (opts.meta) roomMeta.set((prev) => ({ ...(prev || {}), ...opts.meta })).catch(() => {});
+      if (opts.meta) {
+        lastOverlay = { ...opts.meta };
+        const light = { ...opts.meta };
+        delete light.watermarkImg;
+        roomMeta.set((prev) => ({ ...(prev || {}), ...light })).catch(() => {});
+      }
       await r.addStream(activeStream, { metadata: { type: 'camera' } });
       const self = await r.getSelf();
       return { roomId: self.roomId, userId: self.userId };
@@ -184,8 +201,10 @@
       chatAction = null;
       reactAction = null;
       cmdAction = null;
+      overlayAction = null;
       roomMeta = null;
       nickState = null;
+      lastOverlay = null;
       events.emit('stopped');
     }
 
@@ -224,7 +243,13 @@
 
     function updateMeta(patch) {
       if (role !== 'host' || !roomMeta) return;
-      roomMeta.set((prev) => ({ ...(prev || {}), ...patch })).catch(() => {});
+      lastOverlay = { ...(lastOverlay || {}), ...patch };
+      if (overlayAction) overlayAction.send(lastOverlay).catch(() => {});
+      const light = { ...patch };
+      delete light.watermarkImg;
+      if (Object.keys(light).length) {
+        roomMeta.set((prev) => ({ ...(prev || {}), ...light })).catch(() => {});
+      }
     }
 
     async function kick(userId) {

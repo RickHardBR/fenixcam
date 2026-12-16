@@ -1,5 +1,15 @@
 # Histórico de Alterações — Remote Cam
 
+## 2026-12-16 — Envio de marca d'água e overlays via DataChannel direto (overlayAction)
+
+### Resumo do que foi feito
+- **Correção (`js/share.js`, `js/app.js`):** separado o envio de dados leves (`watermark`, `clock`, `rotation`, `flipH`, `flipV`) no `roomMeta` e movido o envio da imagem da marca d'água (`watermarkImg`) para canal direto P2P (`overlayAction`) ao entrar na sala (`onUserJoin`) e em atualizações, evitando bloqueio por tamanho nos relays Nostr.
+
+### Arquivos impactados
+- `js/share.js`, `js/app.js`, `historico.md`
+
+---
+
 ## 2026-12-16 — Evitar tentativa HTTP automática em página HTTPS
 
 ### Resumo do que foi feito
