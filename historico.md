@@ -1,5 +1,15 @@
 # Histórico de Alterações — Remote Cam
 
+## 2026-12-16 — Alinhamento das abas em linha única
+
+### Resumo do que foi feito
+- **UI (`css/style.css`):** ajustado `.tabs` e `.tab` com `inline-flex`, `white-space: nowrap` e alinhamento centralizado para manter ícones e textos sempre em uma única linha.
+
+### Arquivos impactados
+- `css/style.css`, `historico.md`
+
+---
+
 ## 2026-12-16 — Botão Parar conexão e remoção de erro de manifest em file://
 
 ### Resumo do que foi feito

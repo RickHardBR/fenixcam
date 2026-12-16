@@ -282,10 +282,12 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 /* ---------- Side panel ---------- */
 .side { display: flex; flex-direction: column; min-height: 0; padding: 0; overflow: hidden; }
-.tabs { display: flex; border-bottom: 1px solid var(--border); }
+.tabs { display: flex; border-bottom: 1px solid var(--border); overflow-x: auto; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
 .tab {
-  flex: 1; padding: 0.7rem 0.3rem; background: none; border: none; cursor: pointer;
-  font-size: 0.8rem; color: var(--text-2); border-bottom: 2px solid transparent; position: relative;
+  flex: 1 1 auto; padding: 0.65rem 0.45rem; background: none; border: none; cursor: pointer;
+  font-size: 0.76rem; color: var(--text-2); border-bottom: 2px solid transparent; position: relative;
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.28rem; white-space: nowrap;
 }
 .tab[aria-selected="true"] { color: var(--text); border-bottom-color: var(--orange); font-weight: 600; }
 .tab .badge {
